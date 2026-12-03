@@ -25,14 +25,93 @@ export interface HeaderProps {
   cities: { slug: string; name: string }[];
 }
 
-const NAV = [
+interface NavEntry {
+  href: string;
+  label: string;
+  children?: { href: string; label: string }[];
+}
+
+const NAV: NavEntry[] = [
   { href: "/", label: "Home" },
-  { href: "/packages", label: "Packages" },
   { href: "/custom-combo", label: "Make a Combo" },
-  { href: "/blog", label: "Blogs" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
+  {
+    href: "/blog",
+    label: "Blogs",
+    children: [
+      { href: "/blog", label: "Blogs" },
+      { href: "/gallery", label: "Gallery" },
+      { href: "/artists", label: "Our Beauticians" },
+    ],
+  },
+  {
+    href: "/contact",
+    label: "Contact",
+    children: [
+      { href: "/contact", label: "Contact us" },
+      { href: "/about", label: "About us" },
+    ],
+  },
 ];
+
+/** Desktop nav item with a small hover / click dropdown. */
+function NavDropdown({ entry }: { entry: NavEntry }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+  const here = entry.children?.some((c) => c.href === path);
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+    >
+      <div
+        className={cn(
+          "flex items-center rounded-full transition hover:bg-blush-100 hover:text-plum-800",
+          open || here ? "bg-blush-100 text-plum-800" : "text-ink-soft"
+        )}
+      >
+        <Link
+          href={entry.href}
+          className="rounded-l-full py-2 pl-4 pr-1 hover:text-plum-800"
+          onFocus={() => setOpen(true)}
+        >
+          {entry.label}
+        </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="true"
+          aria-label={`Toggle ${entry.label} menu`}
+          onClick={() => setOpen((o) => !o)}
+          className="rounded-r-full py-2 pl-0.5 pr-3"
+        >
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        </button>
+      </div>
+      {open && (
+        <div className="absolute left-0 top-full z-50 pt-2">
+          <ul className="min-w-52 rounded-2xl border border-line bg-ivory p-2 shadow-lift">
+            {entry.children?.map((c) => (
+              <li key={c.href}>
+                <Link
+                  href={c.href}
+                  className={cn(
+                    "block rounded-xl px-3.5 py-2.5 text-sm transition hover:bg-blush-100 hover:text-plum-800",
+                    c.href === path ? "bg-blush-50 font-semibold text-plum-800" : "text-ink-soft"
+                  )}
+                >
+                  {c.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
   const path = usePathname();
@@ -134,9 +213,10 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
               <ChevronDown className={cn("size-4 transition-transform", mega && "rotate-180")} />
             </button>
           </div>
-          {NAV.slice(1)
-            .filter((n) => n.href !== "/about")
-            .map((n) => (
+          {NAV.slice(1).map((n) =>
+            n.children ? (
+              <NavDropdown key={n.href} entry={n} />
+            ) : (
               <Link
                 key={n.href}
                 href={n.href}
@@ -144,7 +224,8 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
               >
                 {n.label}
               </Link>
-            ))}
+            )
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -176,6 +257,12 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
             <Search className="size-5 text-rose-600" />
           </button>
 
+          <Link
+            href="/join-as-beautician"
+            className="hidden md:inline-flex items-center whitespace-nowrap rounded-full border border-plum-800 px-4 py-2 text-sm font-semibold text-plum-800 transition hover:bg-plum-800 hover:text-white"
+          >
+            Join as Beautician
+          </Link>
           <Link
             href="/book"
             className={cn(
@@ -324,16 +411,37 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                       })}
                     </div>
                   </details>
-                  {NAV.slice(1).map((n) => (
-                    <Drawer.Close key={n.href} asChild>
-                      <Link
-                        href={n.href}
-                        className="flex items-center min-h-[48px] rounded-xl px-3 py-3 font-serif text-2xl text-plum-800"
-                      >
-                        {n.label}
-                      </Link>
-                    </Drawer.Close>
-                  ))}
+                  {NAV.slice(1).map((n) =>
+                    n.children ? (
+                      <details key={n.href} className="group rounded-xl">
+                        <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between rounded-xl px-3 py-3 font-serif text-2xl text-plum-800">
+                          {n.label}
+                          <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
+                        </summary>
+                        <div className="mb-1 ml-2 space-y-1 rounded-xl bg-blush-50 p-2">
+                          {n.children.map((c) => (
+                            <Drawer.Close key={c.href} asChild>
+                              <Link
+                                href={c.href}
+                                className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-base font-medium text-plum-800 hover:bg-white"
+                              >
+                                {c.label}
+                              </Link>
+                            </Drawer.Close>
+                          ))}
+                        </div>
+                      </details>
+                    ) : (
+                      <Drawer.Close key={n.href} asChild>
+                        <Link
+                          href={n.href}
+                          className="flex min-h-[48px] items-center rounded-xl px-3 py-3 font-serif text-2xl text-plum-800"
+                        >
+                          {n.label}
+                        </Link>
+                      </Drawer.Close>
+                    )
+                  )}
                   {cities.length > 0 && (
                     <div className="pt-4">
                       <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-rose-700">
@@ -374,7 +482,15 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                     </a>
                   </div>
                 </div>
-                <div className="shrink-0 p-5 pt-0">
+                <div className="shrink-0 space-y-2 p-5 pt-0">
+                  <Drawer.Close asChild>
+                    <Link
+                      href="/join-as-beautician"
+                      className="flex min-h-12 w-full items-center justify-center rounded-full border-2 border-plum-800 text-base font-bold text-plum-800 hover:bg-plum-800 hover:text-white"
+                    >
+                      Join as Beautician
+                    </Link>
+                  </Drawer.Close>
                   <Drawer.Close asChild>
                     <Link
                       href="/book"

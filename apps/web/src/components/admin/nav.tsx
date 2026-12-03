@@ -22,6 +22,7 @@ import {
   KeyRound,
   CalendarDays,
   BarChart3,
+  IndianRupee,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@herrglow/ui";
@@ -32,6 +33,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   analytics: BarChart3,
   leads: Inbox,
   bookings: CalendarCheck2,
+  revenue: IndianRupee,
   calendar: CalendarDays,
   applications: UserPlus,
   pros: Users,

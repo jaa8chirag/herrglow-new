@@ -15,3 +15,5 @@ export * from "./matching";
 export * from "./schedule";
 export * from "./analytics";
 export * from "./bill";
+export * from "./revenue";
+export * from "./dashboard";

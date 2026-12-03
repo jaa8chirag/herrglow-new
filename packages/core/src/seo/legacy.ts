@@ -28,7 +28,6 @@ export const normalizePath = (p: string) => p.toLowerCase().replace(/\/+$/, "") 
 /** Retired old-site sections and where their equity goes. */
 export const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
   "/testimonials": "/about#reviews",
-  "/gallery": "/",
   "/blogs": "/blog",
   "/makeup-artist-in-delhi": "/salon-at-home-delhi",
   "/makeup-artist-in-noida": "/salon-at-home-noida",

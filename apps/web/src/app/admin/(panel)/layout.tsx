@@ -22,7 +22,7 @@ const RAW_GROUPS: RawNavGroup[] = [
       { href: "/admin/analytics", label: "Demand & Analytics", icon: "analytics" },
       { href: "/admin/leads", label: "Leads", icon: "leads", perm: "leads" },
       { href: "/admin/bookings", label: "Bookings", icon: "bookings", perm: "leads" },
-      { href: "/admin/calendar", label: "Beautician Schedule", icon: "calendar", perm: "leads" },
+      { href: "/admin/revenue", label: "Revenue", icon: "revenue", perm: "leads" },
       {
         href: "/admin/applications",
         label: "Artist Applications",

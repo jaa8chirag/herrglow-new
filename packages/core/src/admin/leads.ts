@@ -107,6 +107,8 @@ const row = {
   status: true,
   tags: true,
   locationText: true,
+  latitude: true,
+  longitude: true,
   source: true,
   createdAt: true,
   eventDate: true,

@@ -176,7 +176,7 @@ test("legacy static pages: built pages keep the URL, retired sections 301, listi
   eq("/packages/luxe-party-glam-package", { kind: "pass" }, c); // the imported package keeps its URL
   gone("/packages/some-old-removed-package", c);
   eq("/testimonials", { kind: "redirect", to: "/about#reviews", code: 301 }, c);
-  eq("/gallery", { kind: "redirect", to: "/", code: 301 }, c);
+  eq("/gallery", { kind: "pass" }, c); // now a real gallery page
   for (const p of ["/beauticians", "/makeover-artists"]) gone(p, c);
   eq("/contact", { kind: "pass" }, c);
   eq("/", { kind: "pass" }, c);

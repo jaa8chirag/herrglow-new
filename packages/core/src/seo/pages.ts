@@ -35,6 +35,8 @@ export async function desiredPages(): Promise<Desired[]> {
     [urls.about(), true],
     [urls.contact(), true],
     [urls.blogIndex(), true],
+    [urls.gallery(), true],
+    [urls.artists(), true],
     [urls.services(), true],
     [urls.packages(), true],
     [urls.join(), true],

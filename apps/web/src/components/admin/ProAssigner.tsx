@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Clock,
   Compass,
-  ExternalLink,
   Mail,
   MapPin,
   MessageCircle,
@@ -692,14 +691,6 @@ export function ProAssigner({
                       Schedule &amp; Bookings on Appointment Date
                     </h4>
                   </div>
-                  <Link
-                    href="/admin/calendar"
-                    target="_blank"
-                    className="text-[11px] font-semibold text-rose-700 hover:underline flex items-center gap-1"
-                  >
-                    <span>Full Salon Roster</span>
-                    <ExternalLink className="size-3" />
-                  </Link>
                 </div>
 
                 {selectedPro.existingBookings && selectedPro.existingBookings.length > 0 ? (

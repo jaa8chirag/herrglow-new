@@ -39,6 +39,9 @@ export function BillEditor({
   const [query, setQuery] = useState("");
   const [pick, setPick] = useState<CatalogService | null>(null);
   const [variant, setVariant] = useState("");
+  const [cName, setCName] = useState("");
+  const [cRate, setCRate] = useState("");
+  const [cQty, setCQty] = useState("1");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(!saved);
   const [pending, start] = useTransition();
@@ -80,6 +83,19 @@ export function BillEditor({
     setPick(null);
     setVariant("");
     setQuery("");
+  };
+
+  const addCustom = () => {
+    const name = cName.trim();
+    if (!name) return;
+    add({
+      name,
+      qty: Math.min(99, Math.max(1, Math.round(Number(cQty)) || 1)),
+      rate: Math.max(0, Math.round(Number(cRate)) || 0),
+    });
+    setCName("");
+    setCRate("");
+    setCQty("1");
   };
 
   const save = () =>
@@ -199,7 +215,9 @@ export function BillEditor({
 
       {/* add from catalogue */}
       <div className="rounded-xl border border-dashed border-line bg-ivory-deep/40 p-3">
-        <p className="mb-2 text-xs font-semibold text-plum-900">Add service from catalogue</p>
+        <p className="mb-2 text-xs font-semibold text-plum-900">
+          Select a service from the catalogue
+        </p>
         {pick ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-plum-950">{pick.title}</span>
@@ -264,13 +282,53 @@ export function BillEditor({
             )}
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => add({ name: "Custom item", qty: 1, rate: 0 })}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
-        >
-          <Plus className="size-3.5" /> Add custom item
-        </button>
+        <div className="mt-3 border-t border-dashed border-line pt-3">
+          <p className="mb-2 text-xs font-semibold text-plum-900">
+            Or add your own service (type name and price)
+          </p>
+          <div className="grid grid-cols-[1fr_5rem_6rem_auto] items-end gap-2 max-sm:grid-cols-2">
+            <input
+              value={cName}
+              onChange={(e) => setCName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addCustom();
+                }
+              }}
+              placeholder="Service name, e.g. Hair spa"
+              aria-label="Custom service name"
+              className={inputCls + " !min-h-9 max-sm:col-span-2"}
+            />
+            <input
+              type="number"
+              min={1}
+              max={99}
+              value={cQty}
+              onChange={(e) => setCQty(e.target.value)}
+              aria-label="Custom service quantity"
+              placeholder="Qty"
+              className={inputCls + " !min-h-9"}
+            />
+            <input
+              type="number"
+              min={0}
+              value={cRate}
+              onChange={(e) => setCRate(e.target.value)}
+              aria-label="Custom service price"
+              placeholder="Price ₹"
+              className={inputCls + " !min-h-9"}
+            />
+            <button
+              type="button"
+              onClick={addCustom}
+              disabled={!cName.trim()}
+              className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-rose-700 px-3 text-xs font-bold text-white hover:bg-rose-800 disabled:opacity-50 max-sm:col-span-2"
+            >
+              <Plus className="size-3.5" /> Add
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* totals */}

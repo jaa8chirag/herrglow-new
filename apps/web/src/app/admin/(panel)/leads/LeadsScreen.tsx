@@ -11,7 +11,10 @@ import {
   listLeads,
 } from "@herrglow/core";
 import type { LeadStatus } from "@herrglow/db";
-import { PageHeader, Table, Tabs, Td } from "@/components/admin/layout";
+import { Table, Tabs, Td } from "@/components/admin/layout";
+import { mapPinUrl } from "@/lib/maps";
+import { themeOf } from "@/components/admin/accent";
+import { cn } from "@herrglow/ui";
 import { Pill, inputCls } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { whatsappLink, telLink } from "@/lib/whatsapp";
@@ -24,6 +27,8 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Plus,
+  Search,
   Sparkles,
   UserCheck,
   UserX,
@@ -109,30 +114,99 @@ export async function LeadsScreen({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={isLeads ? "Customer Leads" : "Confirmed Bookings"}
-        subtitle={
+      {/* ───────── Hero banner ───────── */}
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-white shadow-lift sm:p-6",
           isLeads
-            ? `${counts.total} enquiries. Contact the customer, finalise the details, then open the lead and assign a beautician. It then moves to Bookings.`
-            : `${counts.total} bookings with an assigned beautician${(counts.unassigned ?? 0) > 0 ? ` · ${counts.unassigned} still need a beautician` : ""}.`
-        }
-        actions={
-          <Tabs
-            items={[
-              {
-                href: qs({ view: undefined }),
-                label: "List View",
-                active: view === "list",
-              },
-              {
-                href: qs({ view: "board" }),
-                label: "Status Board",
-                active: view === "board",
-              },
-            ]}
-          />
-        }
-      />
+            ? "from-rose-600 via-plum-700 to-plum-900"
+            : "from-emerald-600 via-teal-700 to-plum-900"
+        )}
+      >
+        <div className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-12 left-1/3 size-40 rounded-full bg-gold-300/20 blur-2xl" />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-serif !text-2xl font-bold !text-white sm:!text-3xl">
+              {isLeads ? "Customer Leads" : "Confirmed Bookings"}
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-white/80">
+              {isLeads
+                ? "New enquiries from the website and calls. Contact the customer, then confirm the booking."
+                : `Confirmed appointments${(counts.unassigned ?? 0) > 0 ? ` · ${counts.unassigned} still need a beautician` : ""}.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isLeads && (
+              <Link
+                href="/admin/leads/new"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-rose-700 shadow-soft transition hover:bg-gold-50"
+              >
+                <Plus className="size-4" />
+                New lead (call / walk-in)
+              </Link>
+            )}
+            <div className="inline-flex rounded-xl bg-white/15 p-1 text-xs font-semibold backdrop-blur">
+              {[
+                { href: qs({ view: undefined }), label: "List", on: view === "list" },
+                { href: qs({ view: "board" }), label: "Board", on: view === "board" },
+              ].map((t) => (
+                <Link
+                  key={t.label}
+                  href={t.href}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 transition",
+                    t.on ? "bg-white text-plum-900 shadow-xs" : "text-white/85 hover:bg-white/10"
+                  )}
+                >
+                  {t.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* status chips */}
+        <div className="relative mt-5 flex flex-wrap gap-2">
+          <Link
+            href={qs({ status: undefined, unassigned: undefined })}
+            className="rounded-2xl bg-white px-4 py-2 text-plum-950 shadow-soft"
+          >
+            <span className="block font-serif text-xl font-bold leading-none">{counts.total}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-soft">
+              Total
+            </span>
+          </Link>
+          {kindStatuses.map((st) => (
+            <Link
+              key={st}
+              href={qs({ status: st, unassigned: undefined })}
+              className="rounded-2xl bg-white/15 px-4 py-2 backdrop-blur transition hover:bg-white/25"
+            >
+              <span className="flex items-center gap-1.5 font-serif text-xl font-bold leading-none">
+                <span className={cn("size-2 rounded-full", themeOf(st).dot)} />
+                {counts.byStatus[st] ?? 0}
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-white/80">
+                {STATUS_LABEL[st]}
+              </span>
+            </Link>
+          ))}
+          {!isLeads && (
+            <Link
+              href={qs({ unassigned: "1", status: undefined })}
+              className="rounded-2xl bg-amber-400/90 px-4 py-2 text-plum-950 shadow-soft transition hover:bg-amber-300"
+            >
+              <span className="block font-serif text-xl font-bold leading-none">
+                {counts.unassigned ?? 0}
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider">
+                Needs beautician
+              </span>
+            </Link>
+          )}
+        </div>
+      </div>
 
       {/* Action Notice if unassigned leads exist */}
       {!isLeads && (counts.unassigned ?? 0) > 0 && !unassigned && (
@@ -163,14 +237,17 @@ export async function LeadsScreen({
       )}
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-line bg-white p-3 shadow-xs">
         <form className="flex flex-wrap items-center gap-2">
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="Search booking ref, name, phone, area..."
-            className={inputCls + " min-w-[260px] sm:min-w-[320px] max-w-sm"}
-          />
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-rose-600" />
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Search booking ref, name, phone, area..."
+              className={inputCls + " min-w-[260px] pl-9 sm:min-w-[340px]"}
+            />
+          </div>
           {view === "board" && <input type="hidden" name="view" value="board" />}
           {unassigned && <input type="hidden" name="unassigned" value="1" />}
 
@@ -315,7 +392,7 @@ async function List({
             return (
               <tr key={l.id} className="hover:bg-blush-50/50 transition">
                 {/* Ref */}
-                <Td className="whitespace-nowrap">
+                <Td className={cn("whitespace-nowrap border-l-4", themeOf(l.status).border)}>
                   <Link
                     className="font-mono text-xs font-bold text-rose-700 underline"
                     href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}`}
@@ -338,6 +415,16 @@ async function List({
                       <span>{l.phone}</span>
                     )}
                   </div>
+                  {l.latitude != null && l.longitude != null && (
+                    <a
+                      href={mapPinUrl(l.latitude, l.longitude)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"
+                    >
+                      <MapPin className="size-3" /> Live location
+                    </a>
+                  )}
                 </Td>
 
                 {/* Service */}
@@ -418,11 +505,11 @@ async function List({
                       </Link>
                       {isLeads && l.status !== "LOST" && (
                         <Link
-                          href={`/admin/leads/${l.id}#assign`}
+                          href={`/admin/leads/${l.id}#confirm`}
                           className="inline-flex items-center gap-1 rounded-lg bg-plum-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-plum-950 transition"
                         >
                           <Zap className="size-3 text-gold-400 fill-gold-400" />
-                          Assign beautician
+                          Confirm booking
                         </Link>
                       )}
                     </div>
@@ -454,7 +541,10 @@ async function List({
             return (
               <div
                 key={l.id}
-                className="rounded-2xl border border-line bg-white p-4 shadow-soft space-y-3"
+                className={cn(
+                  "space-y-3 rounded-2xl border border-l-4 border-line bg-white p-4 shadow-soft",
+                  themeOf(l.status).border
+                )}
               >
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-line pb-2.5">
@@ -480,6 +570,16 @@ async function List({
                     <p className="text-[11px] text-ink-soft truncate mt-0.5">
                       📍 {l.locationText ?? "Delhi NCR"}
                     </p>
+                    {l.latitude != null && l.longitude != null && (
+                      <a
+                        href={mapPinUrl(l.latitude, l.longitude)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200"
+                      >
+                        <MapPin className="size-3" /> Live location
+                      </a>
+                    )}
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-bold text-sm text-plum-950">
@@ -509,31 +609,33 @@ async function List({
                   </div>
                 </div>
 
-                {/* Assigned Pro or Assign Button */}
-                <div className="pt-1">
-                  {l.pro?.name ? (
-                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 p-2 text-xs">
-                      <div className="flex items-center gap-1.5 font-bold text-emerald-950">
-                        <CheckCircle2 className="size-4 text-emerald-600" />
-                        <span>Artist: {l.pro.name}</span>
+                {/* Assigned Pro or Assign Button (bookings only) */}
+                {!isLeads && (
+                  <div className="pt-1">
+                    {l.pro?.name ? (
+                      <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 p-2 text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-emerald-950">
+                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <span>Artist: {l.pro.name}</span>
+                        </div>
+                        <Link
+                          href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}`}
+                          className="text-[11px] font-semibold text-rose-800 underline"
+                        >
+                          Manage
+                        </Link>
                       </div>
+                    ) : (
                       <Link
-                        href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}`}
-                        className="text-[11px] font-semibold text-rose-800 underline"
+                        href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}#assign`}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-plum-800 py-2.5 text-xs font-bold text-white shadow-soft hover:bg-plum-950 transition active:scale-[0.98]"
                       >
-                        Manage
+                        <Zap className="size-3.5 text-gold-400 fill-gold-400" />
+                        <span>⚡ Assign Nearest Beautician</span>
                       </Link>
-                    </div>
-                  ) : (
-                    <Link
-                      href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}#assign`}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-plum-800 py-2.5 text-xs font-bold text-white shadow-soft hover:bg-plum-950 transition active:scale-[0.98]"
-                    >
-                      <Zap className="size-3.5 text-gold-400 fill-gold-400" />
-                      <span>⚡ Assign Nearest Beautician</span>
-                    </Link>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Bottom Bar: WhatsApp and Status Update */}
                 <div className="flex items-center justify-between pt-2 border-t border-line gap-2">
@@ -576,7 +678,13 @@ async function Board({ outOfArea, q, kind }: { outOfArea: boolean; q?: string; k
   return (
     <div className="grid auto-cols-[290px] grid-flow-col gap-4 overflow-x-auto pb-4">
       {cols.map((c) => (
-        <section key={c.status} className="rounded-2xl bg-ivory-deep/80 p-3.5 ring-1 ring-black/5">
+        <section
+          key={c.status}
+          className={cn(
+            "rounded-2xl border-t-4 bg-ivory-deep/80 p-3.5 ring-1 ring-black/5",
+            themeOf(c.status).border.replace("border-l-", "border-t-")
+          )}
+        >
           <h2 className="mb-3 flex items-center justify-between !text-sm font-bold text-plum-950">
             <span>{STATUS_LABEL[c.status]}</span>
             <Pill tone={tone(c.status)}>{c.total}</Pill>
@@ -628,23 +736,25 @@ async function Board({ outOfArea, q, kind }: { outOfArea: boolean; q?: string; k
                     </span>
                   </div>
 
-                  {/* Pro assignment status on board card */}
-                  <div className="mt-2">
-                    {l.pro?.name ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                        <CheckCircle2 className="size-3" />
-                        <span>{l.pro.name}</span>
-                      </span>
-                    ) : (
-                      <Link
-                        href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}`}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-plum-950 bg-gold-100 hover:bg-gold-200 px-2 py-0.5 rounded-md border border-gold-300 transition"
-                      >
-                        <Zap className="size-3 text-gold-700 fill-gold-700" />
-                        <span>Assign Nearest Pro</span>
-                      </Link>
-                    )}
-                  </div>
+                  {/* Pro assignment status on board card (bookings only) */}
+                  {kind !== "leads" && (
+                    <div className="mt-2">
+                      {l.pro?.name ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                          <CheckCircle2 className="size-3" />
+                          <span>{l.pro.name}</span>
+                        </span>
+                      ) : (
+                        <Link
+                          href={`/admin/${kind === "bookings" ? "bookings" : "leads"}/${l.id}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-plum-950 bg-gold-100 hover:bg-gold-200 px-2 py-0.5 rounded-md border border-gold-300 transition"
+                        >
+                          <Zap className="size-3 text-gold-700 fill-gold-700" />
+                          <span>Assign Nearest Pro</span>
+                        </Link>
+                      )}
+                    </div>
+                  )}
 
                   <div className="mt-3 pt-2.5 border-t border-line flex items-center justify-between gap-2">
                     {waUrl && (

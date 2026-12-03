@@ -114,27 +114,21 @@ export async function getAnalyticsOverview(days = 30): Promise<AnalyticsOverview
   const sinceDate = new Date();
   sinceDate.setDate(sinceDate.getDate() - days);
 
-  const [services, recentSearches, allLogs] = await Promise.all([
-    prisma.service.findMany({
-      where: { status: "ACTIVE" },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        image: true,
-        price: true,
-        offerPrice: true,
-        viewCount: true,
-        leadCount: true,
-        category: {
-          select: {
-            name: true,
-            slug: true,
-          },
-        },
-      },
-      orderBy: { viewCount: "desc" },
-      take: 20,
+  // Views and leads are both counted for the selected period only, so the funnel
+  // (views → leads) compares like with like.
+  const sinceDay = new Date(sinceDate);
+  sinceDay.setUTCHours(0, 0, 0, 0);
+
+  const [viewRows, leadRows, recentSearches, allLogs] = await Promise.all([
+    prisma.serviceDailyView.groupBy({
+      by: ["serviceId"],
+      where: { date: { gte: sinceDay } },
+      _sum: { views: true },
+    }),
+    prisma.leadService.groupBy({
+      by: ["serviceId"],
+      where: { lead: { createdAt: { gte: sinceDate } } },
+      _count: { _all: true },
     }),
     prisma.searchQueryLog.findMany({
       orderBy: { createdAt: "desc" },
@@ -199,28 +193,46 @@ export async function getAnalyticsOverview(days = 30): Promise<AnalyticsOverview
   const topSearches = aggregatedSearches.slice(0, 10);
   const zeroResultSearches = aggregatedSearches.filter((s) => s.avgResults === 0).slice(0, 10);
 
-  // Map service view summaries and conversion rates
-  const topServices: ServiceViewSummary[] = services.map((s) => {
-    const views = s.viewCount;
-    const leads = s.leadCount;
-    const conversionRate = views > 0 ? Number(((leads / views) * 100).toFixed(1)) : 0;
-
-    return {
-      id: s.id,
-      slug: s.slug,
-      title: s.title,
-      categoryName: s.category.name,
-      categorySlug: s.category.slug,
-      viewCount: views,
-      leadCount: leads,
-      conversionRate,
-      image: s.image,
-      price: s.price ? Number(s.price) : null,
-      offerPrice: s.offerPrice ? Number(s.offerPrice) : null,
-    };
+  const viewsBy = new Map(viewRows.map((r) => [r.serviceId, r._sum.views ?? 0]));
+  const leadsBy = new Map(leadRows.map((r) => [r.serviceId, r._count._all]));
+  const ids = [...new Set([...viewsBy.keys(), ...leadsBy.keys()])];
+  const services = await prisma.service.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      image: true,
+      price: true,
+      offerPrice: true,
+      category: { select: { name: true, slug: true } },
+    },
   });
 
-  const totalViews = topServices.reduce((sum, s) => sum + s.viewCount, 0);
+  const topServices: ServiceViewSummary[] = services
+    .map((s) => {
+      const views = viewsBy.get(s.id) ?? 0;
+      const leads = leadsBy.get(s.id) ?? 0;
+      // a lead can come without a tracked page view (booked from /book), so cap at 100%
+      const conversionRate =
+        views > 0 ? Math.min(100, Number(((leads / views) * 100).toFixed(1))) : 0;
+      return {
+        id: s.id,
+        slug: s.slug,
+        title: s.title,
+        categoryName: s.category.name,
+        categorySlug: s.category.slug,
+        viewCount: views,
+        leadCount: leads,
+        conversionRate,
+        image: s.image,
+        price: s.price ? Number(s.price) : null,
+        offerPrice: s.offerPrice ? Number(s.offerPrice) : null,
+      };
+    })
+    .sort((a, b) => b.viewCount - a.viewCount || b.leadCount - a.leadCount);
+
+  const totalViews = [...viewsBy.values()].reduce((sum, v) => sum + v, 0);
   const totalSearches = allLogs.length;
   const zeroResultRate =
     totalSearches > 0 ? Number(((totalZeroResults / totalSearches) * 100).toFixed(1)) : 0;

@@ -108,10 +108,7 @@ export function SiteFooter({
           </div>
           <FooterList
             title="Services"
-            items={[
-              ...categories.map((c) => ({ href: `/services/${c.slug}`, label: c.name })),
-              { href: "/packages", label: "Packages" },
-            ]}
+            items={categories.map((c) => ({ href: `/services/${c.slug}`, label: c.name }))}
           />
           <div>
             <FooterList

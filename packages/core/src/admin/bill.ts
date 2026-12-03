@@ -1,3 +1,4 @@
+import { generateBookingRef } from "../site/leads";
 import { prisma } from "@herrglow/db";
 import type { Prisma } from "@herrglow/db";
 
@@ -144,6 +145,14 @@ export async function bookLead(leadId: string, proId: string) {
   return prisma.lead.update({ where: { id: leadId }, data: { proId, status: "BOOKED" } });
 }
 
+/** Confirm a lead as a booking (saves the bill, status BOOKED) without choosing a beautician yet. */
+export async function confirmBooking(leadId: string) {
+  const built = await getOrBuildBill(leadId);
+  if (!built) throw new Error("Lead not found");
+  await saveBill(leadId, built.bill);
+  return prisma.lead.update({ where: { id: leadId }, data: { status: "BOOKED" } });
+}
+
 export interface LeadDetailsInput {
   name: string;
   phone: string;
@@ -210,4 +219,64 @@ export async function billingCatalog() {
     variants: s.variants.map((v) => ({ name: v.name, rate: num(v.offerPrice ?? v.price) })),
     addons: s.addons.map((a) => ({ name: a.name, rate: num(a.price) })),
   }));
+}
+
+export interface ManualLeadInput {
+  name: string;
+  phone: string;
+  email?: string | null;
+  address?: string | null;
+  eventDate?: string | null;
+  timeSlot?: string | null;
+  guestCount?: number | null;
+  message?: string | null;
+  /** phone | whatsapp | walk-in | other */
+  source: string;
+  serviceId?: string | null;
+}
+
+/** A lead entered by the team (e.g. a customer who booked over a phone call). */
+export async function createManualLead(d: ManualLeadInput) {
+  const phone = d.phone.replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(phone)) throw new Error("Enter a valid 10-digit mobile number");
+  const name = d.name.trim();
+  if (name.length < 2) throw new Error("Enter the customer name");
+  const date = d.eventDate ? new Date(d.eventDate) : null;
+  if (date && Number.isNaN(date.getTime())) throw new Error("Invalid date");
+
+  const service = d.serviceId
+    ? await prisma.service.findUnique({
+        where: { id: d.serviceId },
+        select: { id: true, price: true, offerPrice: true },
+      })
+    : null;
+  const guests = d.guestCount && d.guestCount > 0 ? d.guestCount : 1;
+  const unit = service ? Number(service.offerPrice ?? service.price ?? 0) : 0;
+
+  const customer = await prisma.customer.upsert({
+    where: { phone },
+    update: { name, email: d.email?.trim() || undefined },
+    create: { phone, name, email: d.email?.trim() || null },
+  });
+  return prisma.lead.create({
+    data: {
+      bookingRef: await generateBookingRef(),
+      customerId: customer.id,
+      name: name.slice(0, 80),
+      phone,
+      email: d.email?.trim() || null,
+      address: d.address?.trim().slice(0, 300) || null,
+      locationText: d.address?.trim().slice(0, 300) || null,
+      eventDate: date,
+      timeSlot: d.timeSlot?.trim().slice(0, 60) || null,
+      guestCount: guests,
+      message: d.message?.trim().slice(0, 1000) || null,
+      source: d.source,
+      status: "NEW",
+      paymentStatus: "pending",
+      amount: unit > 0 ? unit * guests : null,
+      finalAmount: unit > 0 ? unit * guests : null,
+      ...(service ? { services: { create: [{ serviceId: service.id }] } } : {}),
+    },
+  });
 }
