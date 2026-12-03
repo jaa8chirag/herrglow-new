@@ -5,6 +5,8 @@ import { Container } from "@herrglow/ui";
 import { Logo } from "@/components/brand/Logo";
 import { NewsletterForm } from "./NewsletterForm";
 import { telLink, whatsappLink } from "@/lib/whatsapp";
+import { SocialIconRow } from "@/components/SocialIcons";
+import type { SocialLink } from "@/lib/socials";
 
 export interface FooterProps {
   siteName: string;
@@ -15,17 +17,8 @@ export interface FooterProps {
   phone: string | null;
   email: string | null;
   waText?: string | null;
-  socials: { label: string; href: string }[];
+  socials: SocialLink[];
 }
-
-const SocialIcon = ({ label }: { label: string }) => (
-  <span
-    aria-hidden
-    className="grid size-11 place-items-center rounded-full border border-white/20 text-xs font-semibold uppercase text-gold-300 transition group-hover:border-gold-400 group-hover:bg-white/5"
-  >
-    {label.slice(0, 2)}
-  </span>
-);
 
 export function SiteFooter({
   siteName,
@@ -105,19 +98,11 @@ export function SiteFooter({
               </ul>
             )}
             {socials.length > 0 && (
-              <div className="mt-6 flex gap-2">
-                {socials.map((s) => (
-                  <a
-                    key={s.href}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={s.label}
-                    className="group"
-                  >
-                    <SocialIcon label={s.label} />
-                  </a>
-                ))}
+              <div className="mt-6">
+                <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold-300/90">
+                  Follow us
+                </p>
+                <SocialIconRow links={socials} />
               </div>
             )}
           </div>

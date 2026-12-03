@@ -7,6 +7,7 @@ import { SiteHeader, type MenuCat } from "@/components/chrome/SiteHeader";
 import { StickyDock } from "@/components/chrome/StickyDock";
 import { getCategories, getLiveCities, getMediaKeys, getMegaMenu, getSettings } from "@/lib/data";
 import { realImage } from "@/lib/media";
+import { getSocials } from "@/lib/socials";
 
 // Rendered per request (Cloudflare caches the HTML at the edge). This keeps `next build` independent of the database,
 // so the same build works in Docker, Vercel and CI.
@@ -127,13 +128,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     s.raw.offer_strip_enabled === "1" && s.raw.offer_strip_text?.trim()
       ? s.raw.offer_strip_text.trim()
       : "Delhi NCR's Most Trusted Luxury Doorstep Salon & Bridal Artistry · 100% Female Verified · 100% Authentic Products · 10% Advance (100% Refund Guarantee)";
-  const socials = [
-    ["Instagram", s.raw.social_instagram],
-    ["Facebook", s.raw.social_facebook],
-    ["YouTube", s.raw.social_youtube],
-  ]
-    .filter((x): x is [string, string] => !!x[1]?.trim())
-    .map(([label, href]) => ({ label, href }));
+  const socials = getSocials(s.raw);
   const logo = realImage(keys, s.raw.site_logo);
 
   return (

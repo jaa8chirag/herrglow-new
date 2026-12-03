@@ -7,6 +7,8 @@ import { Breadcrumbs } from "@/components/parts";
 import { getLiveCities, getSettings } from "@/lib/data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { telLink, whatsappLink } from "@/lib/whatsapp";
+import { SocialButtons } from "@/components/SocialIcons";
+import { getSocials } from "@/lib/socials";
 
 export const metadata: Metadata = buildMetadata({
   title: "Contact HerrGlow",
@@ -93,6 +95,12 @@ export default async function ContactPage(props: PageProps<"/contact">) {
                 We serve {cities.map((c) => c.name).join(", ")}.
               </li>
             </ul>
+            <div className="mt-6">
+              <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-700">
+                Follow us
+              </p>
+              <SocialButtons links={getSocials(s.raw)} />
+            </div>
           </div>
           <div id="book">
             <BookingForm
