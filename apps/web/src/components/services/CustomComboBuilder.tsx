@@ -3,330 +3,103 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Check,
+  Minus,
   CheckCircle2,
   Clock,
   Gift,
-  HelpCircle,
   Plus,
-  RefreshCw,
-  Scissors,
-  ShieldCheck,
+  Search,
   Sparkles,
   Trash2,
-  Wallet,
+  X,
   Zap,
 } from "lucide-react";
-import { Badge, Card, buttonStyles, cn } from "@herrglow/ui";
+import { buttonStyles, cn } from "@herrglow/ui";
 import { BookingForm } from "@/components/BookingForm";
+import { PaginatedGrid } from "@/components/PaginatedGrid";
 
 export interface ComboItem {
   id: string;
   slug: string;
   title: string;
-  category: "face" | "waxing" | "facial" | "hands-feet" | "hair";
+  /** category slug (drives the filter tabs) */
+  category: string;
   categoryLabel: string;
   price: number;
   duration: string;
   isAddon?: boolean;
 }
 
-const POPULAR_COMBO_SERVICES: ComboItem[] = [
-  // Face & Grooming
-  {
-    id: "eb-thread",
-    slug: "eyebrow-threading",
-    title: "Eyebrow Threading",
-    category: "face",
-    categoryLabel: "Face & Grooming",
-    price: 49,
-    duration: "10 min",
-    isAddon: true,
-  },
-  {
-    id: "ul-thread",
-    slug: "upper-lip-threading",
-    title: "Upper Lip Threading / Wax",
-    category: "face",
-    categoryLabel: "Face & Grooming",
-    price: 49,
-    duration: "5 min",
-    isAddon: true,
-  },
-  {
-    id: "fh-thread",
-    slug: "forehead-threading",
-    title: "Forehead Threading",
-    category: "face",
-    categoryLabel: "Face & Grooming",
-    price: 39,
-    duration: "5 min",
-    isAddon: true,
-  },
-  {
-    id: "chin-wax",
-    slug: "chin-wax",
-    title: "Chin Wax (Peel-Off)",
-    category: "face",
-    categoryLabel: "Face & Grooming",
-    price: 49,
-    duration: "5 min",
-    isAddon: true,
-  },
-  {
-    id: "ff-thread",
-    slug: "full-face-threading",
-    title: "Full Face Threading",
-    category: "face",
-    categoryLabel: "Face & Grooming",
-    price: 179,
-    duration: "25 min",
-  },
-  {
-    id: "ff-wax",
-    slug: "full-face-wax",
-    title: "Full Face Wax (Peel-Off)",
-    category: "face",
-    categoryLabel: "Face & Grooming",
-    price: 279,
-    duration: "30 min",
-  },
-
-  // Waxing (Honey Regular & Rica Liposoluble)
-  {
-    id: "ua-wax",
-    slug: "underarms-waxing",
-    title: "Underarms Waxing",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 99,
-    duration: "10 min",
-    isAddon: true,
-  },
-  {
-    id: "ua-wax-rica",
-    slug: "underarms-waxing",
-    title: "Rica Underarms Waxing",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 149,
-    duration: "10 min",
-    isAddon: true,
-  },
-  {
-    id: "fa-wax",
-    slug: "full-arms-waxing",
-    title: "Full Arms Waxing (Honey)",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 299,
-    duration: "25 min",
-  },
-  {
-    id: "fa-wax-rica",
-    slug: "full-arms-waxing",
-    title: "Full Arms Waxing (Rica White Chocolate)",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 449,
-    duration: "25 min",
-  },
-  {
-    id: "fl-wax",
-    slug: "full-legs-waxing",
-    title: "Full Legs Waxing (Honey)",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 399,
-    duration: "35 min",
-  },
-  {
-    id: "fl-wax-rica",
-    slug: "full-legs-waxing",
-    title: "Full Legs Waxing (Rica White Chocolate)",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 599,
-    duration: "35 min",
-  },
-  {
-    id: "hl-wax",
-    slug: "half-legs-waxing",
-    title: "Half Legs Waxing",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 249,
-    duration: "20 min",
-  },
-  {
-    id: "fb-wax",
-    slug: "full-body-waxing",
-    title: "Full Body Waxing Combo",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 1199,
-    duration: "75 min",
-  },
-  {
-    id: "fb-wax-rica",
-    slug: "full-body-waxing",
-    title: "Rica Liposoluble Full Body Wax",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 1899,
-    duration: "75 min",
-  },
-  {
-    id: "detan-face",
-    slug: "face-neck-detan",
-    title: "Face & Neck Herbal De-Tan Pack",
-    category: "waxing",
-    categoryLabel: "Waxing",
-    price: 299,
-    duration: "20 min",
-  },
-
-  // Facials & Cleanup
-  {
-    id: "fruit-clean",
-    slug: "fruit-cleanup",
-    title: "Fruit Glow Face Cleanup",
-    category: "facial",
-    categoryLabel: "Facials & Cleanup",
-    price: 399,
-    duration: "35 min",
-  },
-  {
-    id: "antitan-clean",
-    slug: "anti-tan-cleanup",
-    title: "Anti-Tan Brightening Cleanup",
-    category: "facial",
-    categoryLabel: "Facials & Cleanup",
-    price: 449,
-    duration: "40 min",
-  },
-  {
-    id: "kumkumadi-fac",
-    slug: "kumkumadi-ubtan-facial",
-    title: "Kumkumadi Herbal Ubtan Facial",
-    category: "facial",
-    categoryLabel: "Facials & Cleanup",
-    price: 799,
-    duration: "50 min",
-  },
-  {
-    id: "korean-fac",
-    slug: "korean-glass-skin-facial",
-    title: "Korean Glass Skin Facial",
-    category: "facial",
-    categoryLabel: "Facials & Cleanup",
-    price: 1299,
-    duration: "60 min",
-  },
-  {
-    id: "o3-fac",
-    slug: "o3-facial",
-    title: "O3+ Radiance Bridal Glow Facial",
-    category: "facial",
-    categoryLabel: "Facials & Cleanup",
-    price: 1499,
-    duration: "60 min",
-  },
-
-  // Hands & Feet
-  {
-    id: "cfp-hands",
-    slug: "cut-file-polish-hands",
-    title: "Cut, File & Polish - Hands",
-    category: "hands-feet",
-    categoryLabel: "Hands & Feet",
-    price: 199,
-    duration: "15 min",
-  },
-  {
-    id: "cfp-feet",
-    slug: "cut-file-polish-feet",
-    title: "Cut, File & Polish - Feet",
-    category: "hands-feet",
-    categoryLabel: "Hands & Feet",
-    price: 249,
-    duration: "20 min",
-  },
-  {
-    id: "spa-mani",
-    slug: "classic-manicure",
-    title: "Classic Spa Manicure",
-    category: "hands-feet",
-    categoryLabel: "Hands & Feet",
-    price: 499,
-    duration: "40 min",
-  },
-  {
-    id: "spa-pedi",
-    slug: "classic-pedicure",
-    title: "Classic Spa Pedicure",
-    category: "hands-feet",
-    categoryLabel: "Hands & Feet",
-    price: 599,
-    duration: "45 min",
-  },
-  {
-    id: "hf-massage",
-    slug: "foot-massage",
-    title: "Relaxing Hand & Foot Massage",
-    category: "hands-feet",
-    categoryLabel: "Hands & Feet",
-    price: 299,
-    duration: "20 min",
-  },
-
-  // Hair & Styling
-  {
-    id: "hair-trim",
-    slug: "hair-trim",
-    title: "Hair Trim & Split Ends Cut",
-    category: "hair",
-    categoryLabel: "Hair & Styling",
-    price: 299,
-    duration: "25 min",
-  },
-  {
-    id: "saree-drap",
-    slug: "saree-draping",
-    title: "Saree / Dupatta Draping",
-    category: "hair",
-    categoryLabel: "Hair & Styling",
-    price: 499,
-    duration: "25 min",
-  },
-  {
-    id: "hair-style",
-    slug: "hair-styling",
-    title: "Party Hair Styling (Curls / Waves)",
-    category: "hair",
-    categoryLabel: "Hair & Styling",
-    price: 799,
-    duration: "45 min",
-  },
-];
-
+const MAX_QTY = 10;
 const MINIMUM_ORDER_VALUE = 499;
 const BUNDLE_DISCOUNT_THRESHOLD = 999;
 const BUNDLE_DISCOUNT_PERCENT = 0.1; // 10% off for carts >= 999
 
-export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; name: string }[] }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>(["eb-thread", "fruit-clean"]);
+function QtyStepper({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (delta: number) => void;
+  label: string;
+}) {
+  const btn =
+    "grid size-7 place-items-center rounded-full border border-plum-700/30 bg-white text-plum-900 transition hover:bg-plum-900 hover:text-white disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-plum-900";
+  return (
+    <span
+      className="inline-flex items-center gap-1.5"
+      onClick={(e) => e.stopPropagation()}
+      role="group"
+      aria-label={`Quantity for ${label}`}
+    >
+      <button
+        type="button"
+        className={btn}
+        onClick={() => onChange(-1)}
+        aria-label="Decrease quantity"
+      >
+        <Minus className="size-3.5" />
+      </button>
+      <span className="min-w-5 text-center text-sm font-bold text-plum-950" aria-live="polite">
+        {value}
+      </span>
+      <button
+        type="button"
+        className={btn}
+        onClick={() => onChange(1)}
+        disabled={value >= MAX_QTY}
+        aria-label="Increase quantity"
+      >
+        <Plus className="size-3.5" />
+      </button>
+    </span>
+  );
+}
+
+export function CustomComboBuilder({
+  cities = [],
+  catalog,
+}: {
+  cities?: { slug: string; name: string }[];
+  /** every active service (variants as separate rows), loaded on the server */
+  catalog: ComboItem[];
+}) {
+  // id -> quantity (a service is "selected" when it has a quantity)
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const selectedIds = useMemo(() => Object.keys(qty), [qty]);
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [showBookingForm, setShowBookingForm] = useState(false);
 
   const selectedItems = useMemo(
-    () => POPULAR_COMBO_SERVICES.filter((s) => selectedIds.includes(s.id)),
-    [selectedIds]
+    () => catalog.filter((s) => selectedIds.includes(s.id)),
+    [catalog, selectedIds]
   );
 
   const subtotal = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + item.price, 0),
-    [selectedItems]
+    () => selectedItems.reduce((sum, item) => sum + item.price * (qty[item.id] ?? 1), 0),
+    [selectedItems, qty]
   );
 
   const discount = useMemo(() => {
@@ -342,13 +115,56 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
   const progressPercent = Math.min(100, Math.round((subtotal / MINIMUM_ORDER_VALUE) * 100));
 
   const toggleItem = (id: string) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setQty((prev) => {
+      if (id in prev) {
+        const { [id]: _removed, ...rest } = prev;
+        void _removed;
+        return rest;
+      }
+      return { ...prev, [id]: 1 };
+    });
+  };
+  /** change quantity; going below 1 removes the service */
+  const changeQty = (id: string, delta: number) => {
+    setQty((prev) => {
+      const next = (prev[id] ?? 0) + delta;
+      if (next < 1) {
+        const { [id]: _removed, ...rest } = prev;
+        void _removed;
+        return rest;
+      }
+      return { ...prev, [id]: Math.min(MAX_QTY, next) };
+    });
   };
 
   const filteredServices = useMemo(() => {
-    if (activeCategory === "all") return POPULAR_COMBO_SERVICES;
-    return POPULAR_COMBO_SERVICES.filter((s) => s.category === activeCategory);
-  }, [activeCategory]);
+    const terms = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (
+      catalog
+        .filter((s) => {
+          if (activeCategory !== "all" && s.category !== activeCategory) return false;
+          if (terms.length > 0) {
+            const haystack = `${s.title} ${s.categoryLabel} ${s.slug}`.toLowerCase();
+            if (!terms.every((t) => haystack.includes(t))) return false;
+          }
+          return true;
+        })
+        // cheapest first
+        .sort((a, b) => a.price - b.price || a.title.localeCompare(b.title))
+    );
+  }, [catalog, activeCategory, searchQuery]);
+
+  const categoryTabs = useMemo(() => {
+    const m = new Map<string, { label: string; n: number }>();
+    for (const s of catalog) {
+      const cur = m.get(s.category);
+      m.set(s.category, { label: s.categoryLabel, n: (cur?.n ?? 0) + 1 });
+    }
+    return [
+      { id: "all", label: `All Services (${catalog.length})` },
+      ...[...m.entries()].map(([id, v]) => ({ id, label: `${v.label} (${v.n})` })),
+    ];
+  }, [catalog]);
 
   const customComboTitle = useMemo(() => {
     if (!selectedItems.length) return "Custom Salon Combo";
@@ -363,49 +179,13 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
   };
 
   return (
-    <div className="space-y-10">
-      {/* ───────── Hero Value Proposition ───────── */}
-      <div className="rounded-3xl border border-gold-400/40 bg-gradient-to-br from-plum-950 via-plum-900 to-plum-950 p-6 sm:p-10 text-ivory shadow-lift text-center relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-gold-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-20 -bottom-20 size-64 rounded-full bg-rose-600/20 blur-3xl"
-        />
-
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-400/40 bg-white/10 px-4 py-1 text-xs font-semibold text-gold-300 backdrop-blur-md">
-          <Sparkles className="size-3.5" /> 100% Flexible Doorstep Pampering
-        </span>
-        <h1 className="mt-4 font-serif text-3xl sm:text-5xl font-normal text-ivory leading-tight">
-          Make Your Own Custom Combo
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sm sm:text-base text-blush-100/90 leading-relaxed">
-          Pick any combination of eyebrow threading, waxing, facial cleanups, or mani-pedi
-          treatments. Reach <strong>₹499</strong> to unlock{" "}
-          <strong>100% Free Doorstep Visit</strong>, plus get an extra <strong>10% OFF</strong> on
-          combos ₹999+.
-        </p>
-
-        {/* 3 Guarantees Pills */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-gold-200">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
-            <ShieldCheck className="size-3.5 text-emerald-400" /> 100% Female Verified Beauticians
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
-            <Sparkles className="size-3.5 text-gold-400" /> Professional &amp; Hygienic Setup
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
-            <Wallet className="size-3.5 text-emerald-400" /> Only 10% Advance Deposit
-          </span>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <h1 className="sr-only">Make Your Own Custom Combo</h1>
 
       {/* ───────── 2-Column Interactive Layout ───────── */}
-      <div className="grid gap-8 lg:grid-cols-[1.3fr_0.9fr] items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_0.9fr] items-start">
         {/* Left Column: Category Filter & Services Grid */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Bestseller Monthly Package Shortcut Banner */}
           <div className="rounded-2xl border border-gold-400/60 bg-gradient-to-r from-plum-950 via-plum-900 to-plum-950 p-4 text-ivory shadow-soft flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="space-y-1">
@@ -431,22 +211,38 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
             </Link>
           </div>
 
+          {/* Search Services Input */}
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-rose-600" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search all ${catalog.length} services (e.g. Premium Wax, Facial, Bridal, Mani-Pedi)…`}
+              aria-label="Search combo services"
+              className="min-h-11 w-full rounded-full border border-line bg-white pl-11 pr-10 text-sm text-plum-950 placeholder:text-ink-soft/75 shadow-2xs focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-600/20"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 grid size-7 place-items-center rounded-full text-ink-soft hover:bg-blush-100 hover:text-plum-900 transition"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+
           {/* Category Tabs */}
-          <div className="flex flex-wrap gap-2 pb-2">
-            {[
-              { id: "all", label: "All Services" },
-              { id: "face", label: "Face & Threading" },
-              { id: "waxing", label: "Waxing" },
-              { id: "facial", label: "Facials & Cleanup" },
-              { id: "hands-feet", label: "Hands & Feet" },
-              { id: "hair", label: "Hair & Styling" },
-            ].map((tab) => (
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+            {categoryTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveCategory(tab.id)}
                 className={cn(
-                  "rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer",
+                  "shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer",
                   activeCategory === tab.id
                     ? "bg-plum-900 text-white shadow-soft"
                     : "border border-line bg-white text-plum-900 hover:bg-blush-50"
@@ -458,76 +254,94 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
           </div>
 
           {/* Services Grid */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {filteredServices.map((svc) => {
-              const isSelected = selectedIds.includes(svc.id);
-              return (
-                <div
-                  key={svc.id}
-                  onClick={() => toggleItem(svc.id)}
-                  className={cn(
-                    "group relative flex flex-col justify-between rounded-2xl border p-4 transition cursor-pointer select-none",
-                    isSelected
-                      ? "border-plum-800 bg-blush-50/90 shadow-soft ring-2 ring-plum-700/20"
-                      : "border-line bg-white hover:border-plum-300 hover:bg-blush-50/40"
-                  )}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-700">
-                        {svc.categoryLabel}
-                      </span>
-                      {svc.isAddon && (
-                        <span className="rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-[9px] font-bold">
-                          Add-on Item
+          {filteredServices.length > 0 ? (
+            <PaginatedGrid
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              resetKey={`${activeCategory}|${searchQuery}`}
+            >
+              {filteredServices.map((svc) => {
+                const isSelected = selectedIds.includes(svc.id);
+                return (
+                  <div
+                    key={svc.id}
+                    onClick={() => toggleItem(svc.id)}
+                    className={cn(
+                      "group relative flex flex-col justify-between rounded-2xl border p-4 transition cursor-pointer select-none",
+                      isSelected
+                        ? "border-plum-800 bg-blush-50/90 shadow-soft ring-2 ring-plum-700/20"
+                        : "border-line bg-white hover:border-plum-300 hover:bg-blush-50/40"
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-700">
+                          {svc.categoryLabel}
                         </span>
-                      )}
+                        {svc.isAddon && (
+                          <span className="rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-[9px] font-bold">
+                            Add-on Item
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="mt-1 break-words font-serif text-sm font-bold text-plum-950 group-hover:text-rose-800 transition">
+                        {svc.title}
+                      </h4>
+                      <p className="mt-1 flex items-center gap-1 text-[11px] text-ink-soft">
+                        <Clock className="size-3" />
+                        <span>{svc.duration}</span>
+                      </p>
                     </div>
-                    <h4 className="mt-1 font-serif text-sm font-bold text-plum-950 group-hover:text-rose-800 transition">
-                      {svc.title}
-                    </h4>
-                    <p className="mt-1 flex items-center gap-1 text-[11px] text-ink-soft">
-                      <Clock className="size-3" />
-                      <span>{svc.duration}</span>
-                    </p>
-                  </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3">
-                    <span className="font-bold text-base text-plum-950">
-                      ₹{svc.price.toLocaleString("en-IN")}
-                    </span>
+                    <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3">
+                      <span className="font-bold text-base text-plum-950">
+                        ₹{svc.price.toLocaleString("en-IN")}
+                      </span>
 
-                    <button
-                      type="button"
-                      aria-label={isSelected ? `Remove ${svc.title}` : `Add ${svc.title}`}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition",
-                        isSelected
-                          ? "bg-plum-900 text-white shadow-xs"
-                          : "border border-plum-700/30 bg-white text-plum-900 group-hover:bg-plum-900 group-hover:text-white"
-                      )}
-                    >
                       {isSelected ? (
-                        <>
-                          <Check className="size-3.5" />
-                          <span>Added</span>
-                        </>
+                        <QtyStepper
+                          value={qty[svc.id] ?? 1}
+                          onChange={(d) => changeQty(svc.id, d)}
+                          label={svc.title}
+                        />
                       ) : (
-                        <>
+                        <button
+                          type="button"
+                          aria-label={`Add ${svc.title}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-plum-700/30 bg-white px-3 py-1.5 text-xs font-bold text-plum-900 transition group-hover:bg-plum-900 group-hover:text-white"
+                        >
                           <Plus className="size-3.5" />
                           <span>Add</span>
-                        </>
+                        </button>
                       )}
-                    </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </PaginatedGrid>
+          ) : (
+            <div className="rounded-2xl border border-line bg-white p-8 text-center space-y-3">
+              <p className="font-serif text-base font-bold text-plum-950">
+                No combo services matched &ldquo;{searchQuery}&rdquo;
+              </p>
+              <p className="text-xs text-ink-soft">
+                Try another keyword like Waxing, Facial, Threading, Manicure, or Waxing.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setActiveCategory("all");
+                }}
+                className="inline-flex items-center rounded-full border border-line bg-blush-50 px-4 py-2 text-xs font-semibold text-plum-900 hover:bg-blush-100 transition"
+              >
+                Show all services
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Sticky Live Custom Combo Basket */}
-        <div className="lg:sticky lg:top-28 space-y-5">
+        <div className="min-w-0 lg:sticky lg:top-28 space-y-5">
           <div className="rounded-3xl border-2 border-gold-400/60 bg-white p-5 sm:p-6 shadow-lift space-y-5">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
@@ -540,7 +354,7 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
               {selectedItems.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSelectedIds([])}
+                  onClick={() => setQty({})}
                   className="text-xs text-rose-700 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="size-3" />
@@ -614,14 +428,21 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
                 {selectedItems.map((item) => (
                   <div
                     key={item.id}
-                    className="pt-2 flex items-center justify-between text-xs gap-2"
+                    className="pt-2 flex flex-wrap items-center justify-between text-xs gap-x-2 gap-y-1.5"
                   >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-plum-950 truncate">{item.title}</p>
+                    <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                      <p className="font-medium text-plum-950 break-words">{item.title}</p>
                       <p className="text-[10px] text-ink-soft">{item.duration}</p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-bold text-plum-900">₹{item.price}</span>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                      <QtyStepper
+                        value={qty[item.id] ?? 1}
+                        onChange={(d) => changeQty(item.id, d)}
+                        label={item.title}
+                      />
+                      <span className="w-16 text-right font-bold text-plum-900">
+                        ₹{(item.price * (qty[item.id] ?? 1)).toLocaleString("en-IN")}
+                      </span>
                       <button
                         type="button"
                         onClick={() => toggleItem(item.id)}
@@ -735,9 +556,17 @@ export function CustomComboBuilder({ cities = [] }: { cities?: { slug: string; n
                 slug: "custom-combo",
                 title: customComboTitle,
                 variants: [{ name: "Custom Combo", price: finalAmount }],
-                addons: selectedItems.map((s) => ({ name: s.title, price: s.price })),
+                addons: selectedItems.map((s) => {
+                  const q = qty[s.id] ?? 1;
+                  return { name: q > 1 ? `${s.title} ×${q}` : s.title, price: s.price * q };
+                }),
               }}
-              initialMessage={`Custom Combo Booking: ${selectedItems.map((s) => `${s.title} (₹${s.price})`).join(" + ")}. Final Total: ₹${finalAmount}.`}
+              initialMessage={`Custom Combo Booking: ${selectedItems
+                .map((s) => {
+                  const q = qty[s.id] ?? 1;
+                  return `${s.title}${q > 1 ? ` ×${q}` : ""} (₹${s.price * q})`;
+                })
+                .join(" + ")}. Final Total: ₹${finalAmount}.`}
             />
           </div>
         </div>

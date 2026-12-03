@@ -4,12 +4,16 @@ import { PageHeader, Table, Td } from "@/components/admin/layout";
 import { Pill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { toggleCity } from "./actions";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
 export default async function CitiesPage(props: PageProps<"/admin/cities">) {
   const me = await requireAdmin("cities");
   const sp = await props.searchParams;
   const ok = Array.isArray(sp.ok) ? sp.ok[0] : sp.ok;
-  const cities = await listCitiesAdmin();
+  const allCities = await listCitiesAdmin();
+  const pg = paginate(allCities, pageParam(sp.page));
+  const cities = pg.items;
   const owner = can(me.role, "cities.toggle");
   return (
     <>
@@ -57,6 +61,7 @@ export default async function CitiesPage(props: PageProps<"/admin/cities">) {
           </tr>
         ))}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} params={{ ok }} />
     </>
   );
 }

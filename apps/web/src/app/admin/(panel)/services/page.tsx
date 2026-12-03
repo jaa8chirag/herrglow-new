@@ -4,6 +4,7 @@ import type { Status } from "@herrglow/db";
 import { PageHeader, Table, Tabs, Td } from "@/components/admin/layout";
 import { Pill, inputCls } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
+import { Pagination } from "@/components/Pagination";
 
 export default async function ServicesPage(props: PageProps<"/admin/services">) {
   await requireAdmin("catalog");
@@ -123,19 +124,12 @@ export default async function ServicesPage(props: PageProps<"/admin/services">) 
           </tr>
         ))}
       </Table>
-      <p className="mt-3 flex items-center gap-3 text-sm text-ink-soft">
-        page {page}/{pages}
-        {page > 1 && (
-          <Link className="underline" href={`?page=${page - 1}`}>
-            Previous
-          </Link>
-        )}
-        {page < pages && (
-          <Link className="underline" href={`?page=${page + 1}`}>
-            Next
-          </Link>
-        )}
-      </p>
+      <Pagination
+        page={page}
+        pages={pages}
+        total={total}
+        params={{ q, category: categoryId, status, photo: needsPhoto ? "missing" : undefined }}
+      />
     </>
   );
 }

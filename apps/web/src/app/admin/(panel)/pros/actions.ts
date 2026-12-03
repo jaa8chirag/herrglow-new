@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   addPortfolioItem,
+  ensureLocationToken,
+  rotateLocationToken,
   removePortfolioItem,
   savePrivate,
   saveProProfile,
@@ -46,17 +48,45 @@ export async function saveProfileAction(fd: FormData) {
   done(d.id, "Profile saved");
 }
 
+const optNum = (v: FormDataEntryValue | null) => {
+  const n = v === null || String(v).trim() === "" ? null : Number(v);
+  return n !== null && Number.isFinite(n) ? n : null;
+};
+
 export async function savePrivateAction(fd: FormData) {
   const me = await requireAdmin("pros");
   const id = String(fd.get("id"));
+  const s = (k: string) => String(fd.get(k) ?? "");
+  const lat = optNum(fd.get("latitude")),
+    lng = optNum(fd.get("longitude"));
   await savePrivate(id, {
-    phone: String(fd.get("phone") ?? ""),
-    email: String(fd.get("email") ?? ""),
-    addressLine: String(fd.get("addressLine") ?? ""),
-    pincode: String(fd.get("pincode") ?? ""),
+    phone: s("phone"),
+    email: s("email"),
+    addressLine: s("addressLine"),
+    landmark: s("landmark"),
+    pincode: s("pincode"),
+    serviceAreasText: s("serviceAreasText"),
+    travelRadius: optNum(fd.get("travelRadius")),
+    artistType: s("artistType"),
+    parlourName: s("parlourName"),
+    parlourAddress: s("parlourAddress"),
+    portfolioUrl: s("portfolioUrl"),
+    servicesText: s("servicesText"),
+    latitude: lat !== null && Math.abs(lat) <= 90 ? lat : null,
+    longitude: lng !== null && Math.abs(lng) <= 180 ? lng : null,
   });
   await log(me, "pro.private", "Pro", id);
-  done(id, "Private details saved");
+  done(id, "Registration & private details saved");
+}
+
+/** Create (or rotate) the secret "share my live location" link for this artist. */
+export async function locationLinkAction(fd: FormData) {
+  const me = await requireAdmin("pros");
+  const id = String(fd.get("id"));
+  if (fd.get("rotate")) await rotateLocationToken(id);
+  else await ensureLocationToken(id);
+  await log(me, fd.get("rotate") ? "pro.location_link_rotate" : "pro.location_link", "Pro", id);
+  done(id, "Live-location link ready");
 }
 
 export async function saveServicesAction(fd: FormData) {

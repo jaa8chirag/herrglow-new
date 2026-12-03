@@ -1,4 +1,5 @@
 import { prisma } from "../src";
+import { enrichAllServicesAndLocations } from "./enrich-service-and-city-content";
 
 interface VariantDef {
   name: string;
@@ -586,56 +587,8 @@ async function main() {
   }
   console.log(`Successfully upserted ${variantsCreated} ServiceVariant sub-category options!`);
 
-  // 2. Seed ServiceCity links for all active services across Delhi, Noida, Greater Noida
-  const cities = await prisma.city.findMany({ where: { isActive: true } });
-  const allServices = await prisma.service.findMany({ where: { status: "ACTIVE" } });
-
-  console.log(`Found ${cities.length} active cities and ${allServices.length} active services.`);
-
-  let serviceCitiesCreated = 0;
-  for (const service of allServices) {
-    for (const city of cities) {
-      let priceOverride: number | null = null;
-      const baseOffer = service.offerPrice ?? service.price;
-      if (baseOffer) {
-        const num = Number(baseOffer);
-        if (city.slug === "greater-noida") {
-          priceOverride = Math.round((num * 0.95) / 10) * 10;
-        } else if (city.slug === "delhi") {
-          priceOverride = Math.round((num * 1.05) / 10) * 10;
-        } else {
-          priceOverride = num;
-        }
-      }
-
-      const localDesc = `Book verified doorstep ${service.title.toLowerCase()} in ${city.name}. Available across all residential societies, gated sectors, and wedding venues in ${city.name} with hospital-grade sanitized kits and 100% verified female artists. Zero travel charges.`;
-
-      await prisma.serviceCity.upsert({
-        where: {
-          serviceId_cityId: { serviceId: service.id, cityId: city.id },
-        },
-        update: {
-          priceOverride: priceOverride ? priceOverride : undefined,
-          localContent: localDesc,
-          active: true,
-          contentStatus: "PUBLISHED",
-        },
-        create: {
-          serviceId: service.id,
-          cityId: city.id,
-          priceOverride: priceOverride ? priceOverride : undefined,
-          localContent: localDesc,
-          active: true,
-          contentStatus: "PUBLISHED",
-        },
-      });
-      serviceCitiesCreated++;
-    }
-  }
-
-  console.log(
-    `Successfully created/updated ${serviceCitiesCreated} ServiceCity links with area-specific pricing!`
-  );
+  // 2. Enrich thin services and seed rich 3-city localized SEO content & pricing across Delhi, Noida & Greater Noida
+  await enrichAllServicesAndLocations(prisma);
 }
 
 main()

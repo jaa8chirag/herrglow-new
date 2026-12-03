@@ -340,6 +340,24 @@ model ProPrivate {
   travelRadius Int?     @default(10)
   referralCode String? @unique
   referredById String?
+  // ── registration details carried over from the application ──
+  artistType      String?
+  parlourName     String?
+  parlourAddress  String?
+  portfolioUrl    String?
+  /// private ID proof file (never public)
+  idProofKey      String?
+  categories      String[] @default([])
+  servicesText    String?
+  applicationMessage String?
+  applicationId   String?
+  // ── live location ──
+  locationUpdatedAt DateTime?
+  /// registration | live-link | admin
+  locationSource    String?
+  locationAccuracy  Int?
+  /// secret for the "share my live location" link sent to the artist
+  locationToken     String? @unique
 }
 
 model ProService {

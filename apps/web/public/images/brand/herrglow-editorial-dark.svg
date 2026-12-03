@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 76" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="goldEditorialDark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E5C378"/>
+      <stop offset="45%" stop-color="#FBF0D2"/>
+      <stop offset="100%" stop-color="#D4AF37"/>
+    </linearGradient>
+    <linearGradient id="starEditorialDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBF0D2"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#E5C378"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 4-Point Champagne Gold Glow Star above H -->
+  <path d="M 73 4 Q 73.7 13 83 14 Q 73.7 15 73 24 Q 72.3 15 63 14 Q 72.3 13 73 4 Z" fill="url(#starEditorialDark)"/>
+
+  <!-- Editorial Wordmark in Warm Ivory -->
+  <text x="140" y="45"
+        text-anchor="middle"
+        font-family="'Fraunces', 'Cormorant Garamond', 'Playfair Display', Didot, serif"
+        font-size="40"
+        font-weight="600"
+        letter-spacing="-0.02em"
+        fill="#FAF6F0">HerrGlow</text>
+
+  <!-- Sleek Tapered Gold Curve -->
+  <path d="M 38 56 C 95 47, 155 48, 200 52 C 222 54, 236 53, 246 47 C 235 55, 215 58, 192 56 C 145 52, 92 50, 38 56 Z" fill="url(#goldEditorialDark)"/>
+
+  <!-- Tracked Subtitle -->
+  <text x="140" y="69"
+        text-anchor="middle"
+        font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+        font-size="8.5"
+        font-weight="600"
+        letter-spacing="0.28em"
+        fill="#E5C378">LUXURY SALON AT HOME</text>
+</svg>

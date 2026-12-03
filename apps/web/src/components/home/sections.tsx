@@ -22,7 +22,6 @@ import {
   Carousel,
   Container,
   InfiniteMovingCards,
-  Marquee,
   NumberTicker,
   Price,
   Section,
@@ -39,7 +38,6 @@ import { BookLink } from "@/components/chrome/BookLink";
 import { Photo } from "@/components/Photo";
 import { FaqList } from "@/components/parts";
 import { BeforeAfter } from "./BeforeAfter";
-import { BRANDS } from "./brands";
 
 const fmt = (d: Date) =>
   d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -59,8 +57,8 @@ export function TrustBadges() {
     },
     {
       icon: BadgeCheck,
-      title: "100% Authentic Luxury Brands",
-      desc: "MAC, Huda Beauty, Kryolan, Rica & O3+. Zero fake, expired, or diluted duplicates.",
+      title: "100% Authentic Professional Products",
+      desc: "Salon-grade professional products only. Zero fake, expired, or diluted duplicates.",
     },
     {
       icon: Wallet,
@@ -105,30 +103,6 @@ export function TrustBadges() {
           ))}
         </div>
       </Container>
-    </section>
-  );
-}
-
-/* ───────── 2. brand marquee ───────── */
-export function BrandMarquee() {
-  return (
-    <section
-      aria-label="Products our artists work with"
-      className="border-y border-line bg-ivory-deep/50 py-7"
-    >
-      <p className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.2em] text-ink-soft">
-        Products our artists work with
-      </p>
-      <Marquee duration={34} gap="3.5rem">
-        {BRANDS.map((b) => (
-          <span
-            key={b}
-            className="whitespace-nowrap font-serif text-2xl tracking-wide text-plum-700/60 sm:text-3xl"
-          >
-            {b}
-          </span>
-        ))}
-      </Marquee>
     </section>
   );
 }
@@ -385,7 +359,7 @@ export function PackagesBand({ items }: { items: PkgCard[] }) {
                   <span className="text-3xl font-bold font-serif text-white">₹999</span>
                 </div>
                 <p className="text-[11px] text-emerald-300 font-medium mt-0.5">
-                  🍯 Honey ₹999 · 🍫 Rica ₹1,299
+                  🍯 Honey ₹999 · 🍫 Premium ₹1,299
                 </p>
               </div>
 

@@ -45,10 +45,11 @@ test.describe("Home Page & Core Navigation", () => {
       const servicesBtn = page.getByRole("button", { name: "Services", exact: true });
       await expect(servicesBtn).toBeVisible();
 
-      // Verify other key links
+      // Verify other key links (About and Locations selector are intentionally omitted on desktop header)
       await expect(page.locator('header a[href="/packages"]').first()).toBeVisible();
       await expect(page.locator('header a[href="/blog"]').first()).toBeVisible();
-      await expect(page.locator('header a[href="/about"]').first()).toBeVisible();
+      await expect(page.locator('header nav a[href="/about"]')).toHaveCount(0);
+      await expect(page.locator("header [data-city-menu]")).toHaveCount(0);
       await expect(page.locator('header a[href="/contact"]').first()).toBeVisible();
     }
   });
@@ -90,12 +91,10 @@ test.describe("Home Page & Core Navigation", () => {
       await expect(delhiChip).toBeVisible();
       await delhiChip.click();
     } else {
-      // On desktop viewports: Click city dropdown trigger and select Delhi
-      const cityBtn = page.locator("[data-city-menu] button");
-      await expect(cityBtn).toBeVisible();
-      await cityBtn.click();
-      const delhiLink = page.locator('[data-city-menu] a[href="/salon-at-home-delhi"]');
-      await expect(delhiLink).toBeVisible();
+      // On desktop viewports: city selector dropdown is removed from header; navigate via Delhi city hub link on page
+      await expect(page.locator("header [data-city-menu]")).toHaveCount(0);
+      const delhiLink = page.locator('a[href="/salon-at-home-delhi"]').first();
+      await delhiLink.scrollIntoViewIfNeeded();
       await delhiLink.click();
     }
 

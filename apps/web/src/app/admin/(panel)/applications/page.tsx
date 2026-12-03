@@ -4,6 +4,8 @@ import type { ApplicationStatus } from "@herrglow/db";
 import { PageHeader, Table, Tabs, Td } from "@/components/admin/layout";
 import { Pill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
 export default async function ApplicationsPage(props: PageProps<"/admin/applications">) {
   await requireAdmin("pros");
@@ -12,7 +14,9 @@ export default async function ApplicationsPage(props: PageProps<"/admin/applicat
   const status = (
     ["NEW", "APPROVED", "REJECTED"].includes(one(sp.status) ?? "") ? one(sp.status) : undefined
   ) as ApplicationStatus | undefined;
-  const [rows, counts] = await Promise.all([listApplications(status), applicationCounts()]);
+  const [allRows, counts] = await Promise.all([listApplications(status), applicationCounts()]);
+  const pg = paginate(allRows, pageParam(sp.page));
+  const rows = pg.items;
   const tone = { NEW: "warn", APPROVED: "good", REJECTED: "neutral" } as const;
   return (
     <>
@@ -43,7 +47,7 @@ export default async function ApplicationsPage(props: PageProps<"/admin/applicat
           "Status",
           "",
         ]}
-        empty={rows.length ? undefined : "No applications."}
+        empty={allRows.length ? undefined : "No applications."}
       >
         {rows.map((a) => (
           <tr key={a.id}>
@@ -94,6 +98,7 @@ export default async function ApplicationsPage(props: PageProps<"/admin/applicat
           </tr>
         ))}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} params={{ status }} />
     </>
   );
 }

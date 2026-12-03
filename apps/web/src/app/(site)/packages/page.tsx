@@ -18,6 +18,7 @@ import { Photo } from "@/components/Photo";
 import { getLiveCities, getMediaKeys } from "@/lib/data";
 import { realImage } from "@/lib/media";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { PaginatedGrid } from "@/components/PaginatedGrid";
 
 export const metadata: Metadata = buildMetadata({
   title: "Bridal, Pre-Bridal & Party Packages at Home",
@@ -139,7 +140,7 @@ export default async function PackagesPage() {
                     <span className="text-3xl font-bold font-serif text-white">₹999</span>
                   </div>
                   <p className="text-[11px] text-emerald-300 font-medium mt-0.5">
-                    🍯 Honey ₹999 · 🍫 Rica ₹1,299
+                    🍯 Honey ₹999 · 🍫 Premium ₹1,299
                   </p>
                 </div>
 
@@ -193,7 +194,7 @@ export default async function PackagesPage() {
             </Link>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <PaginatedGrid className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {cards.map((p, i) => (
               <BlurFade key={p.key} delay={(i % 3) * 0.07} className="h-full">
                 <Card
@@ -261,7 +262,7 @@ export default async function PackagesPage() {
                 </Card>
               </BlurFade>
             ))}
-          </div>
+          </PaginatedGrid>
         </Container>
       </Section>
     </>

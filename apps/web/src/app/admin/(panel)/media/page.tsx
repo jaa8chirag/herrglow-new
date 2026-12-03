@@ -4,12 +4,16 @@ import { UploadField } from "@/components/admin/UploadField";
 import { requireAdmin } from "@/lib/admin";
 import { mediaUrl } from "@/lib/media";
 import { deleteMediaAction } from "./actions";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
 export default async function MediaPage(props: PageProps<"/admin/media">) {
   await requireAdmin("media");
   const sp = await props.searchParams;
   const err = Array.isArray(sp.err) ? sp.err[0] : sp.err;
-  const items = await listMedia(120);
+  const allItems = await listMedia(120);
+  const pg = paginate(allItems, pageParam(sp.page));
+  const items = pg.items;
   return (
     <>
       <PageHeader
@@ -24,7 +28,7 @@ export default async function MediaPage(props: PageProps<"/admin/media">) {
         />
       </Panel>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-6">
-        {items.length === 0 && (
+        {allItems.length === 0 && (
           <p className="col-span-full text-sm text-ink-soft">No images yet.</p>
         )}
         {items.map((m) => {
@@ -58,6 +62,7 @@ export default async function MediaPage(props: PageProps<"/admin/media">) {
           );
         })}
       </div>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} />
     </>
   );
 }

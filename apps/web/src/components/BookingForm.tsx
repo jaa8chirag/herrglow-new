@@ -19,18 +19,23 @@ import {
 } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { TimePicker } from "@/components/TimePicker";
 import { Button, Card, cn } from "@herrglow/ui";
 import { submitLead, type FormState } from "@/app/actions";
 import { useServiceOptions } from "@/hooks/api";
+import { formatRupeeRange, parsePriceRange, rangeOfPrice } from "@/lib/price-range";
 
 export interface BookingFormProps {
   cities: { slug: string; name: string }[];
   /** preselected city (on city/area pages) */
   defaultCity?: string;
+  defaultVariant?: string;
   service?: {
     slug: string;
     title: string;
     price?: number | null;
+    /** show prices as a ±10% range */
+    ranged?: boolean;
     variants?: { name: string; price: number | null }[];
     addons?: { name: string; price: number | null }[];
   };
@@ -47,11 +52,17 @@ export interface BookingFormProps {
   whatsappNumber?: string;
 }
 
-const SLOTS = ["Morning (9am to 12pm)", "Afternoon (12pm to 4pm)", "Evening (4pm to 8pm)"] as const;
+/** "17:30" -> "5:30 PM" (the customer picks an exact time; no fixed slots) */
+const fmtTime = (t: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+  if (!m) return t;
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
+};
 const STEPS = [
   { label: "Service", icon: Sparkles },
   { label: "Address", icon: MapPin },
-  { label: "Date & slot", icon: CalendarDays },
+  { label: "Date & time", icon: CalendarDays },
   { label: "Details", icon: User },
 ] as const;
 
@@ -187,6 +198,7 @@ function Confetti() {
 export function BookingForm({
   cities,
   defaultCity,
+  defaultVariant,
   service,
   packageItem,
   proSlug,
@@ -205,7 +217,7 @@ export function BookingForm({
   const [v, setV] = useState({
     serviceSlug: service?.slug ?? "",
     packageSlug: packageItem?.slug ?? "",
-    variant: "",
+    variant: defaultVariant ?? "",
     addons: [] as string[],
     city: defaultCity ?? "",
     area: "",
@@ -261,6 +273,35 @@ export function BookingForm({
   const { data: options = [], isLoading: isLoadingOptions } = useServiceOptions({
     enabled: isEnquiryMode,
   });
+
+  const [svcQuery, setSvcQuery] = useState("");
+  const [svcOpen, setSvcOpen] = useState(false);
+  const picked = options.find((o) => o.slug === (service ? "" : v.serviceSlug));
+  const effService = useMemo(
+    () =>
+      service ??
+      (picked
+        ? {
+            slug: picked.slug,
+            title: picked.title,
+            price: picked.price,
+            ranged: !!parsePriceRange(picked.priceLabel),
+            variants: picked.variants,
+            addons: [] as { name: string; price: number | null }[],
+          }
+        : undefined),
+    [service, picked]
+  );
+  const ranged = !!effService?.ranged;
+  const priceText = (n: number) =>
+    ranged ? formatRupeeRange(rangeOfPrice(n)) : `₹${Math.round(n).toLocaleString("en-IN")}`;
+  const filteredOptions = useMemo(() => {
+    const q = svcQuery.trim().toLowerCase();
+    const list = q
+      ? options.filter((o) => `${o.title} ${o.category}`.toLowerCase().includes(q))
+      : options;
+    return list.slice(0, 60);
+  }, [options, svcQuery]);
 
   const [stepErr, setStepErr] = useState("");
   const [isGroup, setIsGroup] = useState(false);
@@ -370,6 +411,32 @@ export function BookingForm({
     return list;
   }, [selectedRegionTab, areaSearch]);
 
+  // Ask for live location once when the customer reaches the address step.
+  // Already allowed -> just use it. Already blocked -> don't nag, they can type the address.
+  const [geoPrompt, setGeoPrompt] = useState(false);
+  const geoAsked = useRef(false);
+  useEffect(() => {
+    if (step !== 1 || coords || geoAsked.current) return;
+    geoAsked.current = true;
+    let cancelled = false;
+    (async () => {
+      let state: PermissionState | "unknown" = "unknown";
+      try {
+        state = (await navigator.permissions.query({ name: "geolocation" as PermissionName }))
+          .state;
+      } catch {
+        /* older browsers: fall through to the prompt */
+      }
+      if (cancelled) return;
+      if (state === "granted") detectLocation();
+      else if (state !== "denied") setGeoPrompt(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   // Listen for variant selections from service page
   useEffect(() => {
     const onVariant = (e: Event) => {
@@ -419,14 +486,14 @@ export function BookingForm({
 
   const currentBasePrice = useMemo(() => {
     if (packageItem?.price) return Number(packageItem.price);
-    if (service?.variants?.length && v.variant) {
-      const match = service.variants.find((vr) => vr.name === v.variant);
+    if (effService?.variants?.length && v.variant) {
+      const match = effService.variants.find((vr) => vr.name === v.variant);
       if (match?.price) return match.price;
     }
-    if (service?.variants?.[0]?.price) return service.variants[0].price;
-    if (service?.price) return Number(service.price);
+    if (effService?.variants?.[0]?.price) return effService.variants[0].price;
+    if (effService?.price) return Number(effService.price);
     return null;
-  }, [packageItem, service, v.variant]);
+  }, [packageItem, effService, v.variant]);
 
   const addonsTotal = useMemo(() => {
     let sum = 0;
@@ -557,14 +624,14 @@ export function BookingForm({
                     after service
                   </p>
                   <p className="text-[0.72rem] text-ink-soft">
-                    10% advance deposit to reserve your slot. 100% full refund guarantee if the
+                    10% advance deposit to reserve your booking. 100% full refund guarantee if the
                     beautician does not reach you.
                   </p>
                 </div>
               ) : (
                 <p className="mt-1 text-xs text-ink-soft">
-                  Only 10% advance deposit to lock slot · Remaining 90% after service. 100% refund
-                  guarantee if artist does not reach you.
+                  Only 10% advance deposit to lock your booking · Remaining 90% after service. 100%
+                  refund guarantee if artist does not reach you.
                 </p>
               )}
             </div>
@@ -580,7 +647,7 @@ export function BookingForm({
                   </span>
                   <span>
                     <strong>15-Minute Confirmation:</strong> Our female coordinator will call or
-                    WhatsApp you to confirm your slot &amp; address.
+                    WhatsApp you to confirm your time &amp; address.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -598,7 +665,7 @@ export function BookingForm({
                   </span>
                   <span>
                     <strong>Doorstep Service &amp; Final Payment:</strong> Pay a nominal 10% advance
-                    to confirm your slot. Enjoy your relaxing service at home and pay the remaining
+                    to confirm your time. Enjoy your relaxing service at home and pay the remaining
                     90% only after completion. 100% refund if the beautician does not reach you.
                   </span>
                 </li>
@@ -626,9 +693,9 @@ export function BookingForm({
       <div className="mb-2.5 flex items-center justify-between border-b border-blush-200/60 pb-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">Your request</p>
         {currentCartTotal > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-0.5 text-xs font-bold text-plum-950 border border-blush-200 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-plum-800 px-3.5 py-1 text-xs font-bold text-white shadow-2xs">
             Total:{" "}
-            <span className="text-rose-700 font-extrabold text-sm">
+            <span className="text-gold-300 font-extrabold text-base">
               ₹{currentCartTotal.toLocaleString("en-IN")}
             </span>
           </span>
@@ -636,16 +703,14 @@ export function BookingForm({
       </div>
       <dl className="grid grid-cols-[88px_1fr] gap-y-2">
         <dt className="text-ink-soft">Service</dt>
-        <dd className="font-medium text-plum-900">
+        <dd className="font-semibold text-plum-950">
           <div className="flex flex-wrap items-baseline justify-between gap-1">
             <span>
               {serviceTitle || "Not chosen yet"}
               {v.variant ? ` · ${v.variant}` : ""}
             </span>
             {currentBasePrice ? (
-              <span className="font-semibold text-plum-950">
-                ₹{currentBasePrice.toLocaleString("en-IN")}
-              </span>
+              <span className="font-semibold text-plum-950">{priceText(currentBasePrice)}</span>
             ) : null}
           </div>
         </dd>
@@ -720,7 +785,7 @@ export function BookingForm({
                 month: "short",
                 year: "numeric",
               }),
-            v.slot.split(" (")[0],
+            v.slot ? fmtTime(v.slot) : "",
           ]
             .filter(Boolean)
             .join(", ") || "Flexible"}
@@ -744,6 +809,46 @@ export function BookingForm({
 
   return (
     <Card id="book" className="scroll-mt-24 !bg-white p-5 sm:p-8">
+      {geoPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="geo-title"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-plum-950/60 p-4 backdrop-blur-sm sm:items-center"
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-rose-50 text-rose-700">
+              <MapPin className="size-7" />
+            </span>
+            <h3 id="geo-title" className="mt-4 font-serif text-xl text-plum-950">
+              Turn on live location
+            </h3>
+            <p className="mt-2 text-sm text-ink-soft">
+              Allow your location so we can fill your address and send the nearest verified artist.
+              You can still book without it.
+            </p>
+            <div className="mt-5 grid gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setGeoPrompt(false);
+                  detectLocation();
+                }}
+                className="min-h-12 rounded-2xl bg-plum-800 px-4 text-sm font-bold text-white hover:bg-plum-950"
+              >
+                Allow live location
+              </button>
+              <button
+                type="button"
+                onClick={() => setGeoPrompt(false)}
+                className="min-h-12 rounded-2xl border border-line bg-white px-4 text-sm font-medium text-plum-900 hover:bg-blush-50"
+              >
+                Continue without location
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div ref={root}>
         <h3 className="text-2xl font-serif text-plum-900">
           {heading ?? (enquiry ? "Book your appointment" : "Book this service")}
@@ -802,6 +907,9 @@ export function BookingForm({
         action={action}
         className="mt-6"
         noValidate
+        onSubmit={(e) => {
+          if (step < 3) e.preventDefault();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && step < 3 && (e.target as HTMLElement).tagName !== "TEXTAREA") {
             e.preventDefault();
@@ -826,7 +934,7 @@ export function BookingForm({
             "message",
           ] as const
         ).map((k) => (
-          <input key={k} type="hidden" name={k} value={v[k]} />
+          <input key={k} type="hidden" name={k} value={k === "slot" ? fmtTime(v.slot) : v[k]} />
         ))}
         {v.addons.map((a) => (
           <input key={a} type="hidden" name="addons" value={a} />
@@ -849,22 +957,25 @@ export function BookingForm({
               panel(
                 <>
                   {service ? (
-                    <div className="rounded-2xl border border-line bg-white px-4 py-3.5 text-plum-800 shadow-2xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+                    <div className="rounded-2xl bg-gradient-to-br from-plum-900 to-plum-800 px-4 py-4 text-ivory shadow-soft ring-1 ring-gold-400/40">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-bold uppercase tracking-wider text-gold-300">
                           Selected Service
                         </span>
                         {currentBasePrice ? (
-                          <span className="rounded-full bg-blush-100/80 px-2.5 py-0.5 text-sm font-bold text-plum-950">
-                            ₹{currentBasePrice.toLocaleString("en-IN")}
+                          <span className="rounded-full bg-gold-400 px-3 py-1 text-sm font-extrabold text-plum-950 shadow-2xs">
+                            {priceText(currentBasePrice)}
                           </span>
                         ) : null}
                       </div>
-                      <strong className="mt-1 block text-lg font-serif text-plum-950">
+                      <strong className="mt-2 block font-serif text-xl leading-snug text-white">
                         {service.title}
                       </strong>
+                      {v.variant ? (
+                        <p className="mt-1 text-sm font-semibold text-gold-300">{v.variant}</p>
+                      ) : null}
                       {proName ? (
-                        <p className="text-xs text-ink-soft mt-0.5">With {proName}</p>
+                        <p className="mt-0.5 text-xs text-blush-200">With {proName}</p>
                       ) : null}
                     </div>
                   ) : packageItem ? (
@@ -891,52 +1002,140 @@ export function BookingForm({
                       >
                         What would you like to book?
                       </label>
-                      <select
-                        id="booking-service"
-                        value={v.serviceSlug}
-                        onChange={(e) => set("serviceSlug", e.target.value)}
-                        className={fieldCls}
-                      >
-                        <option value="">
-                          {isLoadingOptions
-                            ? "Loading services…"
-                            : options.length
-                              ? "Choose a service (optional)"
-                              : "No services available"}
-                        </option>
-                        {options.map((o) => (
-                          <option key={o.slug} value={o.slug}>
-                            {o.title}
-                          </option>
-                        ))}
-                      </select>
+                      {picked ? (
+                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-plum-700 bg-blush-50 px-4 py-3">
+                          <span className="min-w-0">
+                            <strong className="block truncate font-serif text-plum-950">
+                              {picked.title}
+                            </strong>
+                            <span className="text-xs text-ink-soft">{picked.category}</span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            {currentBasePrice ? (
+                              <span className="rounded-full bg-blush-100/80 px-2.5 py-0.5 text-sm font-bold text-plum-950">
+                                {priceText(currentBasePrice)}
+                              </span>
+                            ) : null}
+                            <button
+                              type="button"
+                              aria-label="Change service"
+                              onClick={() => {
+                                set("serviceSlug", "");
+                                set("variant", "");
+                                setSvcQuery("");
+                                setSvcOpen(true);
+                              }}
+                              className="grid size-7 place-items-center rounded-full text-ink-soft hover:bg-white"
+                            >
+                              <X className="size-4" />
+                            </button>
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
+                          <input
+                            id="booking-service"
+                            type="search"
+                            value={svcQuery}
+                            autoComplete="off"
+                            onFocus={() => setSvcOpen(true)}
+                            onChange={(e) => {
+                              setSvcQuery(e.target.value);
+                              setSvcOpen(true);
+                            }}
+                            placeholder={
+                              isLoadingOptions
+                                ? "Loading services…"
+                                : "Search service (e.g. bridal makeup, waxing, facial)"
+                            }
+                            className={cn(fieldCls, "pl-10")}
+                          />
+                          {svcOpen && (
+                            <ul
+                              data-lenis-prevent
+                              className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white py-1 shadow-lift"
+                            >
+                              {filteredOptions.length === 0 ? (
+                                <li className="px-4 py-3 text-sm text-ink-soft">
+                                  {isLoadingOptions ? "Loading…" : "No matching service"}
+                                </li>
+                              ) : (
+                                filteredOptions.map((o) => {
+                                  const r = parsePriceRange(o.priceLabel);
+                                  const txt = r
+                                    ? formatRupeeRange(r)
+                                    : o.price != null
+                                      ? `₹${Math.round(o.price).toLocaleString("en-IN")}`
+                                      : "";
+                                  return (
+                                    <li key={o.slug}>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          set("serviceSlug", o.slug);
+                                          set("variant", o.variants[0]?.name ?? "");
+                                          setSvcOpen(false);
+                                          setSvcQuery("");
+                                        }}
+                                        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-blush-50"
+                                      >
+                                        <span className="min-w-0">
+                                          <span className="block truncate font-medium text-plum-950">
+                                            {o.title}
+                                          </span>
+                                          <span className="text-xs text-ink-soft">
+                                            {o.category}
+                                          </span>
+                                        </span>
+                                        <span className="shrink-0 font-semibold text-plum-900">
+                                          {txt}
+                                        </span>
+                                      </button>
+                                    </li>
+                                  );
+                                })
+                              )}
+                            </ul>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {service?.variants && service.variants.length > 0 && (
+                  {effService?.variants && effService.variants.length > 0 && (
                     <fieldset className="grid gap-2">
-                      <legend className="mb-1 text-sm font-medium text-plum-900">Option</legend>
-                      {service.variants.map((o) => (
+                      <legend className="mb-1.5 text-sm font-bold text-plum-950">
+                        Choose your option
+                      </legend>
+                      {effService.variants.map((o) => (
                         <label
                           key={o.name}
                           className={cn(
-                            "flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 text-sm transition",
+                            "flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 px-4 py-2.5 text-sm transition",
                             v.variant === o.name
-                              ? "border-plum-700 bg-blush-50"
-                              : "border-line bg-white hover:bg-blush-50/60"
+                              ? "border-plum-800 bg-plum-800 text-white shadow-soft"
+                              : "border-line bg-white text-plum-950 hover:border-plum-300 hover:bg-blush-50/60"
                           )}
                         >
-                          <span className="flex items-center gap-3">
+                          <span className="flex min-w-0 items-center gap-3">
                             <input
                               type="radio"
                               name="_variant"
                               checked={v.variant === o.name}
                               onChange={() => set("variant", o.name)}
-                              className="accent-[var(--color-plum-700)]"
+                              className="size-4 shrink-0 accent-[var(--color-gold-400)]"
                             />
-                            {o.name}
+                            <span className="font-semibold leading-snug break-words">{o.name}</span>
                           </span>
-                          <span className="text-ink-soft">{inr(o.price).replace(/[()]/g, "")}</span>
+                          <span
+                            className={cn(
+                              "shrink-0 text-right font-bold",
+                              v.variant === o.name ? "text-gold-300" : "text-plum-800"
+                            )}
+                          >
+                            {o.price != null ? priceText(o.price) : ""}
+                          </span>
                         </label>
                       ))}
                     </fieldset>
@@ -1412,30 +1611,15 @@ export function BookingForm({
                     />
                   </div>
 
-                  <fieldset className="grid gap-2">
-                    <legend className="mb-1 text-sm font-medium text-plum-900">
-                      Preferred time slot{" "}
-                      <span className="font-normal text-ink-soft">(optional)</span>
-                    </legend>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      {SLOTS.map((s) => (
-                        <button
-                          type="button"
-                          key={s}
-                          onClick={() => set("slot", v.slot === s ? "" : s)}
-                          aria-pressed={v.slot === s}
-                          className={cn(
-                            "min-h-12 rounded-2xl border px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600",
-                            v.slot === s
-                              ? "border-plum-700 bg-plum-700 text-ivory font-medium"
-                              : "border-line bg-white text-plum-800 hover:bg-blush-50"
-                          )}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
+                  <div className="grid gap-1.5">
+                    <label htmlFor="booking-time" className="text-sm font-medium text-plum-900">
+                      Preferred time <span className="font-normal text-ink-soft">(optional)</span>
+                    </label>
+                    <TimePicker id="booking-time" value={v.slot} onChange={(t) => set("slot", t)} />
+                    <p className="text-xs text-ink-soft">
+                      Choose the time you want the artist to arrive. We will confirm it on WhatsApp.
+                    </p>
+                  </div>
                 </>
               )}
 
@@ -1652,6 +1836,7 @@ export function BookingForm({
           )}
           {step < 3 ? (
             <Button
+              key="continue"
               type="button"
               variant={step === 0 && isBelowMinOrder ? "outline" : "shimmer"}
               onClick={next}
@@ -1667,13 +1852,13 @@ export function BookingForm({
               <ArrowRight className="size-4" />
             </Button>
           ) : (
-            <Button type="submit" variant="shimmer" size="lg" disabled={pending}>
-              {pending ? "Sending…" : "Confirm Booking · Reserve Slot"}
+            <Button key="confirm" type="submit" variant="shimmer" size="lg" disabled={pending}>
+              {pending ? "Sending…" : "Confirm Booking · Reserve Booking"}
             </Button>
           )}
         </div>
         <p className="mt-4 text-xs text-ink-soft text-center sm:text-left">
-          Only 10% advance deposit to lock your slot · Remaining 90% after service · 100% full
+          Only 10% advance deposit to lock your booking · Remaining 90% after service · 100% full
           refund guarantee if beautician does not reach you. See our{" "}
           <a className="underline hover:text-plum-800" href="/privacy-policy">
             privacy policy

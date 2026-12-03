@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, Card, cn } from "@herrglow/ui";
 import { Photo } from "@/components/Photo";
+import { PaginatedGrid } from "@/components/PaginatedGrid";
 
 export interface BlogItem {
   slug: string;
@@ -81,38 +82,38 @@ export function BlogExplorer({ posts }: { posts: BlogItem[] }) {
           </button>
         ))}
       </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {rest.map((b) => (
-          <Link
-            key={b.slug}
-            href={`/blog/${b.slug}`}
-            className={cn("group block", topic !== "All" && b.topic !== topic && "hidden")}
-          >
-            <Card className="h-full overflow-hidden transition-transform duration-300 group-hover:-translate-y-1">
-              <div className="relative aspect-[16/10]">
-                <Photo
-                  src={b.image}
-                  alt={b.title}
-                  kind="blog"
-                  seedKey={b.slug}
-                  sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                />
-              </div>
-              <div className="p-6">
-                <p className="flex items-center gap-3 text-xs text-rose-700">
-                  <span>{b.topic}</span>
-                  <span aria-hidden>·</span>
-                  <span>{b.date}</span>
-                </p>
-                <h2 className="mt-2 line-clamp-2 !text-xl group-hover:text-rose-700">{b.title}</h2>
-                {b.excerpt && (
-                  <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{b.excerpt}</p>
-                )}
-              </div>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      <PaginatedGrid className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" resetKey={topic}>
+        {rest
+          .filter((b) => topic === "All" || b.topic === topic)
+          .map((b) => (
+            <Link key={b.slug} href={`/blog/${b.slug}`} className="group block">
+              <Card className="h-full overflow-hidden transition-transform duration-300 group-hover:-translate-y-1">
+                <div className="relative aspect-[16/10]">
+                  <Photo
+                    src={b.image}
+                    alt={b.title}
+                    kind="blog"
+                    seedKey={b.slug}
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                  />
+                </div>
+                <div className="p-6">
+                  <p className="flex items-center gap-3 text-xs text-rose-700">
+                    <span>{b.topic}</span>
+                    <span aria-hidden>·</span>
+                    <span>{b.date}</span>
+                  </p>
+                  <h2 className="mt-2 line-clamp-2 !text-xl group-hover:text-rose-700">
+                    {b.title}
+                  </h2>
+                  {b.excerpt && (
+                    <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{b.excerpt}</p>
+                  )}
+                </div>
+              </Card>
+            </Link>
+          ))}
+      </PaginatedGrid>
     </div>
   );
 }

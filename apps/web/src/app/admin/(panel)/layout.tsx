@@ -20,7 +20,8 @@ const RAW_GROUPS: RawNavGroup[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: "dashboard" },
       { href: "/admin/analytics", label: "Demand & Analytics", icon: "analytics" },
-      { href: "/admin/leads", label: "Bookings & Leads", icon: "leads", perm: "leads" },
+      { href: "/admin/leads", label: "Leads", icon: "leads", perm: "leads" },
+      { href: "/admin/bookings", label: "Bookings", icon: "bookings", perm: "leads" },
       { href: "/admin/calendar", label: "Beautician Schedule", icon: "calendar", perm: "leads" },
       {
         href: "/admin/applications",
@@ -80,7 +81,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="grid min-h-dvh lg:grid-cols-[265px_1fr] bg-[#fbf7f4]">
       <aside
-        className="border-b border-[#2b0f24] bg-[#190618] p-5 text-[#f6e3e1] shadow-2xl lg:min-h-screen lg:border-b-0 lg:border-r"
+        className="border-b border-[#2b0f24] bg-[#190618] p-5 text-[#f6e3e1] shadow-2xl lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r"
         style={{ backgroundColor: "#190618" }}
       >
         <AdminSidebarNav

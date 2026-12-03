@@ -8,7 +8,10 @@ export const urls = {
   service: (slug: string, categorySlug?: string) =>
     categorySlug ? `/services/${categorySlug}/${slug}` : `/services/${slug}`,
   cityHub: (citySlug: string) => `/salon-at-home-${citySlug}`,
-  categoryCity: (categorySlug: string, citySlug: string) => `/${categorySlug}-at-home-${citySlug}`,
+  categoryCity: (categorySlug: string, citySlug: string) =>
+    categorySlug.endsWith("-at-home")
+      ? `/${categorySlug}-${citySlug}`
+      : `/${categorySlug}-at-home-${citySlug}`,
   serviceCity: (serviceSlug: string, citySlug: string) => `/${serviceSlug}-in-${citySlug}`,
   area: (areaSlug: string) => `/makeup-artist-in-${areaSlug}`,
   pro: (slug: string) => `/artists/${slug}`,
@@ -18,6 +21,7 @@ export const urls = {
   packages: () => "/packages",
   package: (slug: string) => `/packages/${slug}`,
   join: () => "/join-as-beautician",
+  book: () => "/book",
   about: () => "/about",
   contact: () => "/contact",
   privacy: () => "/privacy-policy",

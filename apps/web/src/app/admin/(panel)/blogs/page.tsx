@@ -3,10 +3,15 @@ import { listBlogsAdmin } from "@herrglow/core";
 import { PageHeader, Table, Td } from "@/components/admin/layout";
 import { Pill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
-export default async function BlogsPage() {
+export default async function BlogsPage(props: PageProps<"/admin/blogs">) {
   await requireAdmin("blogs");
-  const blogs = await listBlogsAdmin();
+  const sp = await props.searchParams;
+  const all = await listBlogsAdmin();
+  const pg = paginate(all, pageParam(sp.page));
+  const blogs = pg.items;
   return (
     <>
       <PageHeader
@@ -23,7 +28,7 @@ export default async function BlogsPage() {
       />
       <Table
         head={["Title", "Status", "Words", "Internal links", "Index", "Updated", ""]}
-        empty={blogs.length ? undefined : "No posts yet."}
+        empty={all.length ? undefined : "No posts yet."}
       >
         {blogs.map((b) => (
           <tr key={b.id}>
@@ -55,6 +60,7 @@ export default async function BlogsPage() {
           </tr>
         ))}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} />
     </>
   );
 }

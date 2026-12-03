@@ -293,12 +293,11 @@ export default async function CategoryPage({ params }: { params: Promise<Categor
                         <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-emerald-800 bg-emerald-50/80 rounded-md px-2 py-1 border border-emerald-200/60">
                           <ShieldCheck className="size-3.5 shrink-0 text-emerald-600" />
                           <span className="truncate">
-                            {cat.slug === "makeup" && "100% Genuine MAC/Huda · Doorstep Artist"}
-                            {cat.slug === "salon-at-home" &&
-                              "Italian Rica Wax · Sanitized Disposables"}
+                            {cat.slug === "makeup" && "100% Genuine Products · Doorstep Artist"}
+                            {cat.slug === "salon-at-home" && "Premium Wax · Sanitized Disposables"}
                             {cat.slug === "facial-skincare" &&
-                              "O3+ Glow Range · Extraction & Massage"}
-                            {cat.slug === "hair" && "L'Oreal & Keratin · Advanced Styling"}
+                              "Brightening Glow Range · Extraction & Massage"}
+                            {cat.slug === "hair" && "Keratin Spa · Advanced Styling"}
                             {cat.slug === "nails" && "Non-Toxic Gel · Cuticle Care & Shine"}
                             {cat.slug === "mehndi" && "100% Herbal Henna · Deep Dark Stain"}
                             {cat.slug === "pre-bridal" &&
@@ -553,7 +552,7 @@ export default async function CategoryPage({ params }: { params: Promise<Categor
               {cities.map((c) => (
                 <Link
                   key={c.slug}
-                  href={`/${cat.slug}-at-home-${c.slug}`}
+                  href={urls.categoryCity(cat.slug, c.slug)}
                   className="rounded-full border border-line bg-white px-5 py-2 text-xs sm:text-sm font-medium text-plum-900 shadow-soft transition hover:border-plum-700 hover:bg-blush-50"
                 >
                   {cat.name} at home in {c.name}

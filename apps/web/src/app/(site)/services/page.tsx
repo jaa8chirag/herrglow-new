@@ -7,6 +7,7 @@ import { PageHero } from "@/components/page/PageHero";
 import { ServiceExplorer } from "@/components/services/ServiceExplorer";
 import { getCategories, getLiveCities, getMediaKeys } from "@/lib/data";
 import { realImage } from "@/lib/media";
+import { parsePriceRange } from "@/lib/price-range";
 import { buildMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = buildMetadata({
@@ -29,8 +30,13 @@ async function ServicesGrid() {
     const prices = [s.offerPrice ?? s.price, ...s.variants.map((v) => v.offerPrice ?? v.price)]
       .map((n) => (n == null ? NaN : Number(n)))
       .filter((n) => Number.isFinite(n) && n > 0);
-    const minPrice = prices.length ? Math.min(...prices) : num(s.price);
-    const maxPrice = prices.length > 1 ? Math.max(...prices) : null;
+    const labelRange = parsePriceRange(s.priceLabel);
+    const minPrice = labelRange
+      ? labelRange.low
+      : prices.length
+        ? Math.min(...prices)
+        : num(s.price);
+    const maxPrice = labelRange ? labelRange.high : prices.length > 1 ? Math.max(...prices) : null;
     return {
       slug: s.slug,
       title: s.title,

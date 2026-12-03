@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Menu, MapPin, X, ShieldCheck, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Drawer, DrawerShell, FallbackArt, buttonStyles, categoryIcon, cn } from "@herrglow/ui";
 import { Logo } from "@/components/brand/Logo";
@@ -34,33 +34,11 @@ const NAV = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** Scrolls to the on-page booking form when there is one, otherwise goes to the contact page's form. */
-function useBook() {
-  const router = useRouter();
-  return (e: React.MouseEvent) => {
-    const el = document.getElementById("book");
-    if (el) {
-      e.preventDefault();
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(
-        () =>
-          el.querySelector<HTMLElement>("input,select,textarea")?.focus({ preventScroll: true }),
-        600
-      );
-    } else {
-      e.preventDefault();
-      router.push("/contact#book");
-    }
-  };
-}
-
 export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
   const path = usePathname();
   const isHome = path === "/";
-  const book = useBook();
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState(false);
-  const [city, setCity] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [active, setActive] = useState(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,23 +51,16 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
   }, []);
   useEffect(() => {
     setMega(false);
-    setCity(false);
   }, [path]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMega(false);
-        setCity(false);
       }
     };
-    const onClick = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest("[data-city-menu]")) setCity(false);
-    };
     window.addEventListener("keydown", onKey);
-    window.addEventListener("click", onClick);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("click", onClick);
     };
   }, []);
 
@@ -137,31 +108,43 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
           >
             Home
           </Link>
-          <div onMouseEnter={open}>
+          <div
+            onMouseEnter={open}
+            className={cn(
+              "flex items-center rounded-full transition hover:bg-blush-100 hover:text-plum-800",
+              mega ? "bg-blush-100 text-plum-800" : "text-ink-soft"
+            )}
+          >
+            <Link
+              href="/services"
+              onFocus={open}
+              className="rounded-l-full py-2 pl-4 pr-1 hover:text-plum-800"
+            >
+              Services
+            </Link>
             <button
               type="button"
               aria-expanded={mega}
               aria-haspopup="true"
+              aria-label="Toggle services menu"
               onClick={() => setMega((m) => !m)}
               onFocus={open}
-              className={cn(
-                "flex items-center gap-1 rounded-full px-4 py-2 transition hover:bg-blush-100 hover:text-plum-800",
-                mega ? "bg-blush-100 text-plum-800" : "text-ink-soft"
-              )}
+              className="rounded-r-full py-2 pl-0.5 pr-3"
             >
-              Services{" "}
               <ChevronDown className={cn("size-4 transition-transform", mega && "rotate-180")} />
             </button>
           </div>
-          {NAV.slice(1).map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className="rounded-full px-4 py-2 text-ink-soft transition hover:bg-blush-100 hover:text-plum-800"
-            >
-              {n.label}
-            </Link>
-          ))}
+          {NAV.slice(1)
+            .filter((n) => n.href !== "/about")
+            .map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                className="rounded-full px-4 py-2 text-ink-soft transition hover:bg-blush-100 hover:text-plum-800"
+              >
+                {n.label}
+              </Link>
+            ))}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -193,40 +176,8 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
             <Search className="size-5 text-rose-600" />
           </button>
 
-          {cities.length > 0 && (
-            <div className="relative hidden md:block" data-city-menu>
-              <button
-                type="button"
-                aria-expanded={city}
-                onClick={() => setCity((c) => !c)}
-                className="flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3.5 py-2 text-sm text-plum-800 transition hover:bg-white"
-              >
-                <MapPin className="size-4 text-rose-600" /> Delhi NCR{" "}
-                <ChevronDown className="size-3.5" />
-              </button>
-              {city && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-ivory p-2 shadow-lift">
-                  <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-rose-700">
-                    Choose your city
-                  </p>
-                  {cities.map((c) => (
-                    <Link
-                      key={c.slug}
-                      href={cityHubUrl(c.slug)}
-                      onClick={() => setCity(false)}
-                      className="flex items-center justify-between rounded-xl px-3 py-2.5 text-ink hover:bg-blush-100"
-                    >
-                      {c.name}
-                      <ArrowRight className="size-4 text-rose-600" />
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
           <Link
-            href="/contact#book"
-            onClick={book}
+            href="/book"
             className={cn(
               buttonStyles({ variant: "shimmer", size: "sm" }),
               "hidden sm:inline-flex"
@@ -261,10 +212,6 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                   </Drawer.Close>
                 </div>
                 <div className="gold-rule mx-5" />
-                <div className="mx-5 my-3 flex items-center gap-2 rounded-xl border border-emerald-300/60 bg-emerald-50/70 p-2.5 text-xs text-emerald-900 font-medium">
-                  <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
-                  <span>100% Female Verified · 10% Advance · 100% Refund Guarantee</span>
-                </div>
                 {/* Search Bar inside Drawer */}
                 <div className="mx-5 mb-2">
                   <Drawer.Close asChild>
@@ -274,7 +221,7 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                       className="flex w-full items-center gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5 text-left text-sm text-ink-soft shadow-xs hover:border-plum-400 hover:bg-blush-50 transition cursor-pointer"
                     >
                       <Search className="size-4 text-rose-600 shrink-0" />
-                      <span className="text-xs">Search Rica wax, facial, bridal...</span>
+                      <span className="text-xs">Search waxing, facial, bridal...</span>
                     </button>
                   </Drawer.Close>
                 </div>
@@ -430,8 +377,7 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                 <div className="shrink-0 p-5 pt-0">
                   <Drawer.Close asChild>
                     <Link
-                      href="/contact#book"
-                      onClick={book}
+                      href="/book"
                       className={cn(
                         buttonStyles({ variant: "shimmer", size: "lg" }),
                         "w-full min-h-12 text-base font-bold"
@@ -455,8 +401,16 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
           role="region"
           aria-label="Services menu"
         >
-          <div className="mx-auto grid max-w-[1400px] grid-cols-[260px_1fr_320px] gap-8 px-8 py-8">
-            <ul className="space-y-1">
+          <div className="mx-auto grid max-h-[calc(100dvh-6rem)] max-w-[1200px] grid-cols-[235px_1fr_230px] gap-6 overflow-hidden px-8 py-5">
+            <ul className="space-y-0.5 overflow-y-auto pr-1" data-lenis-prevent>
+              <li>
+                <Link
+                  href="/services"
+                  className="mb-1 flex items-center justify-between rounded-xl bg-plum-800 px-3 py-2 text-[13px] font-semibold text-ivory transition hover:bg-plum-900"
+                >
+                  All Services <ArrowRight className="size-3.5" />
+                </Link>
+              </li>
               {menu.map((c, i) => {
                 const Icon = categoryIcon(c.slug);
                 return (
@@ -466,17 +420,17 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                       onMouseEnter={() => setActive(i)}
                       onFocus={() => setActive(i)}
                       className={cn(
-                        "flex items-center gap-3 rounded-2xl px-4 py-3 transition",
+                        "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition",
                         i === active
                           ? "bg-blush-100 text-plum-800"
                           : "text-ink-soft hover:bg-blush-50"
                       )}
                     >
-                      <Icon className="size-5 text-rose-600" strokeWidth={1.5} />{" "}
-                      <span className="font-medium">{c.name}</span>{" "}
+                      <Icon className="size-4 shrink-0 text-rose-600" strokeWidth={1.5} />{" "}
+                      <span className="font-medium leading-tight">{c.name}</span>{" "}
                       <ArrowRight
                         className={cn(
-                          "ml-auto size-4 transition",
+                          "ml-auto size-3.5 shrink-0 transition",
                           i === active ? "opacity-100" : "opacity-0"
                         )}
                       />
@@ -485,8 +439,8 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                 );
               })}
             </ul>
-            <div>
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-rose-700">
+            <div className="min-h-0 overflow-y-auto pr-1" data-lenis-prevent>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-rose-700">
                 Popular in {cur.name}
               </p>
               {cur.services.some((s) => !!s.group) ? (
@@ -504,7 +458,7 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                               <li key={s.slug}>
                                 <Link
                                   href={`/services/${cur.slug}/${s.slug}`}
-                                  className="group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-sm text-ink hover:bg-blush-50"
+                                  className="group flex items-center justify-between rounded-lg px-2.5 py-1 text-[13px] text-ink hover:bg-blush-50"
                                 >
                                   <span className="line-clamp-1">{s.title}</span>
                                   <ArrowRight className="size-3.5 -translate-x-1 text-rose-600 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 shrink-0" />
@@ -523,7 +477,7 @@ export function SiteHeader({ siteName, logo, menu, cities }: HeaderProps) {
                     <li key={s.slug}>
                       <Link
                         href={`/services/${cur.slug}/${s.slug}`}
-                        className="group flex items-center justify-between rounded-xl px-3 py-2.5 text-ink hover:bg-blush-50"
+                        className="group flex items-center justify-between rounded-lg px-3 py-1.5 text-[13px] text-ink hover:bg-blush-50"
                       >
                         <span>{s.title}</span>
                         <ArrowRight className="size-4 -translate-x-1 text-rose-600 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100" />

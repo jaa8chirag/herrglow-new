@@ -1,6 +1,5 @@
 import { Check, ClipboardCheck, Home, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { BlurFade, Container, Section, SectionHeading } from "@herrglow/ui";
-import { BRANDS } from "@/components/home/brands";
 
 /** "What's Included": clean, concise checklist with icons */
 export function Included({ items }: { items: string[] }) {
@@ -76,25 +75,6 @@ export function ProcessSteps() {
   );
 }
 
-/** Only for categories where products matter. Wordmarks only; see components/home/brands.ts (owner to confirm). */
-export function ProductsUsed() {
-  return (
-    <div>
-      <h2 className="mb-4 !text-2xl sm:!text-3xl">Products our artists work with</h2>
-      <div className="flex flex-wrap gap-2">
-        {BRANDS.slice(0, 6).map((b) => (
-          <span
-            key={b}
-            className="rounded-full border border-line bg-white px-4 py-2 font-serif text-lg text-plum-700/80"
-          >
-            {b}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Home Safety & Hygiene Promise for female clients */
 export function SafetyHygienePromise() {
   const points = [
@@ -111,8 +91,8 @@ export function SafetyHygienePromise() {
       desc: "All metal tools and makeup brushes are sterilized and sanitized before every appointment.",
     },
     {
-      title: "Authentic Luxury Brands",
-      desc: "Zero diluted salon dupes. We use authentic branded products from MAC, Kryolan, Huda, Rica, and O3+.",
+      title: "Authentic Professional Products",
+      desc: "Zero diluted salon dupes. We use only authentic, salon-grade professional products.",
     },
   ];
 

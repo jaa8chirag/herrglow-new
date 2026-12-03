@@ -29,15 +29,6 @@ const pick = (name: string) => {
   }
 };
 
-const toForm = () => {
-  const el = document.getElementById("book");
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
-  setTimeout(
-    () => el?.querySelector<HTMLElement>("button,input,select")?.focus({ preventScroll: true }),
-    600
-  );
-};
-
 interface WaxInfo {
   icon: string;
   badge: string;
@@ -48,11 +39,16 @@ interface WaxInfo {
 
 function getWaxMeta(name: string): WaxInfo | null {
   const lower = name.toLowerCase();
-  if (lower.includes("rica") || lower.includes("chocolate") || lower.includes("liposoluble")) {
+  if (
+    lower.includes("premium") ||
+    lower.includes("chocolate") ||
+    lower.includes("liposoluble") ||
+    lower.includes("aloe")
+  ) {
     return {
       icon: "🍫",
       badge: "⭐ Delhi NCR Bestseller",
-      formula: "Italian Liposoluble · Anti-Tan",
+      formula: "Liposoluble · Anti-Tan",
       tagTone: "border-amber-300 bg-amber-100 text-amber-900",
       summary:
         "98% Colophony-free Italian formula. Pulls roots smoothly with minimal pain, prevents redness, lifts deep tanning, and leaves zero sticky residue.",
@@ -81,11 +77,46 @@ function getWaxMeta(name: string): WaxInfo | null {
   return null;
 }
 
+/** Range display: the stored price is the low end, the high end is +22% (i.e. ±10% around the competitor price). */
+function rangeOf(p: number) {
+  const low = Math.round(p);
+  const high = Math.round((p * 11) / 9 / 10) * 10;
+  return { low, high: high > low ? high : low };
+}
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+function PriceOrRange({
+  ranged,
+  price,
+  offerPrice,
+  label,
+  className,
+}: {
+  ranged?: boolean;
+  price: number | null;
+  offerPrice: number | null;
+  label?: string | null;
+  className?: string;
+}) {
+  const p = offerPrice ?? price;
+  if (ranged && p) {
+    const r = rangeOf(p);
+    return (
+      <span className={cn("font-serif font-bold text-plum-950", className)}>
+        {inr(r.low)} - {inr(r.high)}
+      </span>
+    );
+  }
+  return <Price price={price} offerPrice={offerPrice} label={label} className={className} />;
+}
+
 function WaxOptions({
+  ranged,
   options,
   selected,
   onSelect,
 }: {
+  ranged?: boolean;
   options: PriceOption[];
   selected: string;
   onSelect: (n: string) => void;
@@ -99,7 +130,7 @@ function WaxOptions({
         <legend className="text-sm font-bold text-plum-950 flex items-center gap-1.5">
           <span>Choose Wax Formula</span>
           <span className="rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-800">
-            Rica vs Honey
+            Premium vs Honey
           </span>
         </legend>
         <button
@@ -127,12 +158,12 @@ function WaxOptions({
             </div>
             <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-2">
               <span className="text-base block">🍫</span>
-              <p className="font-bold text-amber-950 mt-1">Rica Liposoluble</p>
+              <p className="font-bold text-amber-950 mt-1">Premium Liposoluble</p>
               <p className="text-[10px] text-amber-800 mt-0.5">Sensitive skin · Anti-tan</p>
             </div>
             <div className="rounded-xl border border-sky-300 bg-sky-50/80 p-2">
               <span className="text-base block">🧴</span>
-              <p className="font-bold text-sky-950 mt-1">Rica Roll-on</p>
+              <p className="font-bold text-sky-950 mt-1">Roll-on</p>
               <p className="text-[10px] text-sky-800 mt-0.5">Zero mess · Quick &amp; clean</p>
             </div>
           </div>
@@ -196,7 +227,7 @@ function WaxOptions({
               </div>
 
               <div className="shrink-0 text-right pl-2">
-                <Price price={o.price} offerPrice={o.offerPrice} />
+                <PriceOrRange ranged={ranged} price={o.price} offerPrice={o.offerPrice} />
               </div>
             </label>
           );
@@ -218,10 +249,12 @@ function WaxOptions({
 }
 
 function StandardOptions({
+  ranged,
   options,
   selected,
   onSelect,
 }: {
+  ranged?: boolean;
   options: PriceOption[];
   selected: string;
   onSelect: (n: string) => void;
@@ -233,26 +266,35 @@ function StandardOptions({
         <label
           key={o.name}
           className={cn(
-            "flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-2 transition",
+            "grid min-h-14 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl border px-3.5 py-3 transition",
             selected === o.name
               ? "border-plum-700 bg-blush-50 ring-2 ring-blush-200"
               : "border-line bg-white hover:bg-blush-50/60"
           )}
         >
-          <span className="flex items-center gap-3">
-            <input
-              type="radio"
-              name="price-option"
-              checked={selected === o.name}
-              onChange={() => onSelect(o.name)}
-              className="size-4 accent-[var(--color-plum-700)] cursor-pointer"
-            />
-            <span>
-              <span className="block font-medium text-plum-900">{o.name}</span>
-              {o.duration && <span className="text-xs text-ink-soft">{o.duration}</span>}
+          <input
+            type="radio"
+            name="price-option"
+            checked={selected === o.name}
+            onChange={() => onSelect(o.name)}
+            className="mt-0.5 size-4 accent-[var(--color-plum-700)] cursor-pointer"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold leading-snug text-plum-900 break-words">
+              {o.name}
             </span>
+            {o.duration && <span className="mt-0.5 block text-xs text-ink-soft">{o.duration}</span>}
           </span>
-          <Price price={o.price} offerPrice={o.offerPrice} />
+          <span className="shrink-0 text-right">
+            <PriceOrRange
+              ranged={ranged}
+              price={o.price}
+              offerPrice={o.offerPrice}
+              className={
+                ranged ? "text-sm" : "flex-col items-end gap-0 [&>span:last-of-type]:text-base"
+              }
+            />
+          </span>
         </label>
       ))}
     </fieldset>
@@ -264,19 +306,24 @@ function StandardOptions({
  * The chosen option is sent to the booking form ("hg-variant" event) so it arrives pre-selected.
  */
 export function PriceBox({
+  serviceSlug,
   title,
   options,
   price,
   offerPrice,
   label,
+  range,
   duration,
   whatsappNumber,
 }: {
+  serviceSlug?: string;
   title: string;
   options: PriceOption[];
   price: number | null;
   offerPrice: number | null;
   label?: string | null;
+  /** Display range (e.g. ₹90 - ₹110) shown instead of a single price when there is no option to pick. */
+  range?: { low: number; high: number } | null;
   duration?: string | null;
   whatsappNumber?: string | null;
 }) {
@@ -304,11 +351,20 @@ export function PriceBox({
   const currentPrice = Number(shownPrice.offer ?? shownPrice.price ?? 0);
   const isAddonUnderThreshold = currentPrice > 0 && currentPrice < 499;
 
-  const finalPriceStr = shownPrice.offer
-    ? `₹${Math.round(shownPrice.offer).toLocaleString("en-IN")}`
-    : shownPrice.price
-      ? `₹${Math.round(shownPrice.price).toLocaleString("en-IN")}`
-      : "";
+  const ranged = !!range;
+  const rangeBase = shownPrice.offer ?? shownPrice.price;
+  const finalPriceStr =
+    ranged && rangeBase
+      ? `${inr(rangeOf(rangeBase).low)} - ${inr(rangeOf(rangeBase).high)}`
+      : shownPrice.offer
+        ? `₹${Math.round(shownPrice.offer).toLocaleString("en-IN")}`
+        : shownPrice.price
+          ? `₹${Math.round(shownPrice.price).toLocaleString("en-IN")}`
+          : "";
+
+  const bookHref = serviceSlug
+    ? `/book?service=${encodeURIComponent(serviceSlug)}${sel ? `&variant=${encodeURIComponent(sel)}` : ""}`
+    : "/book";
 
   const wa = whatsappLink(
     whatsappNumber || "9319260069",
@@ -318,9 +374,9 @@ export function PriceBox({
   const optionsNode =
     options.length > 0 ? (
       isWaxCategory ? (
-        <WaxOptions options={options} selected={sel} onSelect={choose} />
+        <WaxOptions ranged={ranged} options={options} selected={sel} onSelect={choose} />
       ) : (
-        <StandardOptions options={options} selected={sel} onSelect={choose} />
+        <StandardOptions ranged={ranged} options={options} selected={sel} onSelect={choose} />
       )
     ) : null;
 
@@ -330,12 +386,15 @@ export function PriceBox({
         <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">
           {options.length > 1 ? "Price for your option" : "Price"}
         </p>
-        <Price
-          price={shownPrice.price}
-          offerPrice={shownPrice.offer}
-          label={options.length > 1 ? undefined : label}
-          className="mt-1 [&>span:nth-child(2)]:text-3xl"
-        />
+        {
+          <PriceOrRange
+            ranged={ranged}
+            price={shownPrice.price}
+            offerPrice={shownPrice.offer}
+            label={options.length > 1 ? undefined : label}
+            className={ranged ? "mt-1 block text-3xl" : "mt-1 [&>span:nth-child(2)]:text-3xl"}
+          />
+        }
         {(cur?.duration ?? duration) && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
             <Clock className="size-4" />
@@ -382,13 +441,12 @@ export function PriceBox({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={toForm}
+        <Link
+          href={bookHref}
           className={cn(buttonStyles({ variant: "shimmer", size: "lg" }), "mt-6 w-full")}
         >
           {isAddonUnderThreshold ? "Book with Add-ons (Min. ₹499)" : "Book this service"}
-        </button>
+        </Link>
         {wa && (
           <a
             href={wa}
@@ -431,52 +489,80 @@ export function PriceBox({
             {/* Integrated Luxury Trust Banner */}
             <div className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-plum-950 via-plum-900 to-plum-950 px-3 py-1 text-[10px] font-semibold tracking-wide text-gold-300">
               <ShieldCheck className="size-3 shrink-0 text-gold-400" />
-              <span className="truncate">
-                100% Female Verified · 10% Advance · 100% Refund Guarantee
-              </span>
+              <span className="truncate">100% Female Verified · 100% Refund Guarantee</span>
             </div>
 
             {/* Unified Action Dock */}
             <div className="flex items-center gap-2 p-2">
               {/* Price & Option selector */}
-              <button
-                type="button"
-                onClick={() => (options.length > 1 ? setOpen(true) : toForm())}
-                className="flex flex-1 min-w-0 flex-col text-left pl-2 cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-1 text-[11px] font-medium text-rose-700 truncate">
-                  <span className="truncate">{sel || title}</span>
-                  {options.length > 1 && (
+              {options.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setOpen(true)}
+                  className="flex flex-1 min-w-0 flex-col text-left pl-2 cursor-pointer select-none"
+                >
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-rose-700 truncate">
+                    <span className="truncate">{sel || title}</span>
                     <span className="text-[10px] text-ink-soft shrink-0 underline decoration-rose-300">
                       Change ▾
                     </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Price
-                    price={shownPrice.price}
-                    offerPrice={shownPrice.offer}
-                    className="[&>span:nth-child(2)]:text-base font-bold text-plum-950"
-                  />
-                  {isAddonUnderThreshold && (
-                    <span className="text-[9px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-md shrink-0">
-                      Add-on (Min. ₹499)
-                    </span>
-                  )}
-                </div>
-              </button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <PriceOrRange
+                      ranged={ranged}
+                      price={shownPrice.price}
+                      offerPrice={shownPrice.offer}
+                      className={
+                        ranged
+                          ? "text-base"
+                          : "[&>span:nth-child(2)]:text-base font-bold text-plum-950"
+                      }
+                    />
+                    {isAddonUnderThreshold && (
+                      <span className="text-[9px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-md shrink-0">
+                        Add-on (Min. ₹499)
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ) : (
+                <Link
+                  href={bookHref}
+                  className="flex flex-1 min-w-0 flex-col text-left pl-2 select-none"
+                >
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-rose-700 truncate">
+                    <span className="truncate">{sel || title}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <PriceOrRange
+                      ranged={ranged}
+                      price={shownPrice.price}
+                      offerPrice={shownPrice.offer}
+                      className={
+                        ranged
+                          ? "text-base"
+                          : "[&>span:nth-child(2)]:text-base font-bold text-plum-950"
+                      }
+                    />
+                    {isAddonUnderThreshold && (
+                      <span className="text-[9px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-md shrink-0">
+                        Add-on (Min. ₹499)
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              )}
 
               {/* Book Now Button */}
-              <button
-                type="button"
-                onClick={toForm}
+              <Link
+                href={bookHref}
                 className={cn(
                   buttonStyles({ variant: "shimmer", size: "sm" }),
                   "pointer-events-auto h-11 px-3.5 text-xs font-bold shrink-0"
                 )}
               >
                 {isAddonUnderThreshold ? "Book (Min ₹499)" : "Book Now"}
-              </button>
+              </Link>
 
               {/* WhatsApp Direct Chat */}
               {wa && (
@@ -525,16 +611,13 @@ export function PriceBox({
                 10% Advance · 90% After Service · 100% Refund Guarantee
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                setTimeout(toForm, 350);
-              }}
+            <Link
+              href={bookHref}
+              onClick={() => setOpen(false)}
               className={cn(buttonStyles({ variant: "shimmer", size: "lg" }), "mt-5 w-full")}
             >
               Continue to Booking ({finalPriceStr})
-            </button>
+            </Link>
           </div>
         </DrawerShell>
       </Drawer.Root>

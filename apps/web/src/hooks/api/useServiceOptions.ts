@@ -7,6 +7,9 @@ export interface ServiceOption {
   slug: string;
   title: string;
   category: string;
+  price: number | null;
+  priceLabel: string | null;
+  variants: { name: string; price: number | null }[];
 }
 
 async function fetchServiceOptions(): Promise<ServiceOption[]> {

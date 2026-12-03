@@ -11,4 +11,11 @@ export const indexingAllowed = () => process.env.ALLOW_INDEXING === "true";
 export const abs = (path: string) => SITE_URL + path;
 
 /** Paths that must never be crawled/indexed. */
-export const DISALLOWED_PATHS = ["/admin", "/api", "/search", "/thank-you", "/design"];
+export const DISALLOWED_PATHS = [
+  "/admin",
+  "/api",
+  "/search",
+  "/thank-you",
+  "/design",
+  "/share-location",
+];

@@ -27,13 +27,13 @@ import { ArtistCard } from "@/components/page/ArtistCard";
 import { Breadcrumbs, FaqList, Html, ServiceCard, stripTags } from "@/components/parts";
 import { Photo } from "@/components/Photo";
 import { PriceBox } from "@/components/services/PriceBox";
+import { parsePriceRange } from "@/lib/price-range";
 import { FrequentlyPaired } from "@/components/services/FrequentlyPaired";
 import { RealLooksGallery } from "@/components/services/RealLooksGallery";
 import {
   HomeSetupGuide,
   Included,
   ProcessSteps,
-  ProductsUsed,
   SafetyHygienePromise,
 } from "@/components/services/blocks";
 import { getLiveCities, getMediaKeys, getServicePage, getSettings } from "@/lib/data";
@@ -75,7 +75,6 @@ export async function generateMetadata({
 }
 
 const num = (v: unknown) => (v == null ? null : Number(v));
-const PRODUCT_CATS = new Set(["makeup", "facials", "hair", "bridal"]);
 
 const DEFAULT_FAQS = [
   {
@@ -127,7 +126,7 @@ export default async function ServicePage({ params }: { params: Promise<ServiceP
   if (data?.svc?.category?.slug && data.svc.category.slug !== categorySlug) {
     redirect(`/services/${data.svc.category.slug}/${data.svc.slug}`);
   }
-  const { svc, related, serviceCities, variantLinks } = data;
+  const { svc, related, variantLinks } = data;
 
   // Record service view asynchronously (ignoring bots)
   headers()
@@ -302,11 +301,13 @@ export default async function ServicePage({ params }: { params: Promise<ServiceP
               ) : (
                 <>
                   <PriceBox
+                    serviceSlug={svc.slug}
                     title={svc.title}
                     options={options}
                     price={num(svc.price)}
                     offerPrice={num(svc.offerPrice)}
                     label={svc.priceLabel && !/d/.test(svc.priceLabel) ? svc.priceLabel : null}
+                    range={parsePriceRange(svc.priceLabel)}
                     duration={svc.duration}
                     whatsappNumber={s.whatsappNumber}
                   />
@@ -350,7 +351,6 @@ export default async function ServicePage({ params }: { params: Promise<ServiceP
                 <Html html={svc.description} />
               </div>
             )}
-            {PRODUCT_CATS.has(svc.category.slug) && <ProductsUsed />}
             <SafetyHygienePromise />
             <HomeSetupGuide />
             <FrequentlyPaired categorySlug={svc.category.slug} serviceTitle={svc.title} />
@@ -430,7 +430,7 @@ export default async function ServicePage({ params }: { params: Promise<ServiceP
               {cities.map((c) => (
                 <Link
                   key={c.slug}
-                  href={`/${svc.category.slug}-at-home-${c.slug}`}
+                  href={urls.serviceCity(svc.slug, c.slug)}
                   className="rounded-full border border-plum-700/20 bg-white px-5 py-2.5 text-sm text-plum-800 hover:bg-blush-100 transition"
                 >
                   {svc.title} in {c.name}

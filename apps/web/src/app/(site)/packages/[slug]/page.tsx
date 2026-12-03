@@ -67,7 +67,10 @@ export default async function PackagePage(props: PageProps<"/packages/[slug]">) 
             offerPrice={p.offerPrice == null ? null : Number(p.offerPrice)}
             className="text-xl"
           />
-          <Link href="#book" className={cn(buttonStyles({ variant: "shimmer", size: "lg" }))}>
+          <Link
+            href={`/book?package=${encodeURIComponent(p.slug)}`}
+            className={cn(buttonStyles({ variant: "shimmer", size: "lg" }))}
+          >
             Book this package
           </Link>
         </div>

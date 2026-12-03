@@ -25,14 +25,12 @@ import {
 } from "lucide-react";
 import { cn } from "@herrglow/ui";
 import type { DayScheduleResult, BeauticianDaySchedule, ScheduledBooking } from "@herrglow/core";
+import { PaginatedGrid } from "@/components/PaginatedGrid";
 
 export function CalendarView({ schedule }: { schedule: DayScheduleResult }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "free" | "busy">("all");
-  const [selectedSlot, setSelectedSlot] = useState<"all" | "morning" | "afternoon" | "evening">(
-    "all"
-  );
   const [selectedBeauticianModal, setSelectedBeauticianModal] =
     useState<BeauticianDaySchedule | null>(null);
 
@@ -56,9 +54,6 @@ export function CalendarView({ schedule }: { schedule: DayScheduleResult }) {
     if (filterMode === "busy" && b.totalBookings === 0) return false;
 
     // 3. Slot availability filter
-    if (selectedSlot === "morning" && b.slots.morning.isBooked) return false;
-    if (selectedSlot === "afternoon" && b.slots.afternoon.isBooked) return false;
-    if (selectedSlot === "evening" && b.slots.evening.isBooked) return false;
 
     return true;
   });
@@ -174,32 +169,8 @@ export function CalendarView({ schedule }: { schedule: DayScheduleResult }) {
           ))}
         </div>
 
-        {/* Slot Availability Filter */}
+        {/* Quick search */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold text-ink-soft mr-1">Slot Free:</span>
-          {(
-            [
-              { id: "all", label: "Any" },
-              { id: "morning", label: "Morning" },
-              { id: "afternoon", label: "Afternoon" },
-              { id: "evening", label: "Evening" },
-            ] as const
-          ).map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSelectedSlot(s.id)}
-              className={cn(
-                "rounded-lg px-2 py-0.5 text-xs font-semibold transition cursor-pointer",
-                selectedSlot === s.id
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "border border-line bg-white text-ink-soft hover:bg-blush-50"
-              )}
-            >
-              {s.label}
-            </button>
-          ))}
-
           {/* Quick Search Input */}
           <div className="relative min-w-[180px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-ink-soft" />
@@ -225,103 +196,103 @@ export function CalendarView({ schedule }: { schedule: DayScheduleResult }) {
             <p className="text-xs mt-1">Try resetting the slot or availability filters above.</p>
           </div>
         ) : (
-          filteredBeauticians.map((b) => (
-            <div
-              key={b.id}
-              className="rounded-2xl border border-line bg-white p-4 sm:p-5 shadow-soft hover:border-plum-300 transition-all"
-            >
-              {/* Row Header: Beautician Info & Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3 mb-3.5">
-                <div className="flex items-center gap-3">
-                  <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-line bg-plum-100">
-                    {b.photo ? (
-                      <Image src={b.photo} alt={b.name} fill className="object-cover" />
-                    ) : (
-                      <div className="grid h-full place-items-center font-bold text-plum-900 text-base">
-                        {b.name[0]}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBeauticianModal(b)}
-                        className="font-bold text-base text-plum-950 hover:text-rose-700 hover:underline cursor-pointer"
-                      >
-                        {b.name}
-                      </button>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-gold-400/20 px-2 py-0.5 text-[10px] font-semibold text-gold-900 border border-gold-300/60">
-                        <ShieldCheck className="size-3 text-gold-500" />
-                        <span>Verified</span>
-                      </span>
-                      {b.totalBookings > 0 ? (
-                        <span className="rounded-full bg-purple-100 text-purple-900 font-bold px-2 py-0.5 text-[10px]">
-                          {b.totalBookings} {b.totalBookings === 1 ? "Booking" : "Bookings"}
-                        </span>
+          <PaginatedGrid
+            className="space-y-4"
+            resetKey={`${search}|${filterMode}|${schedule.targetDateStr}`}
+          >
+            {filteredBeauticians.map((b) => (
+              <div
+                key={b.id}
+                className="rounded-2xl border border-line bg-white p-4 sm:p-5 shadow-soft hover:border-plum-300 transition-all"
+              >
+                {/* Row Header: Beautician Info & Actions */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3 mb-3.5">
+                  <div className="flex items-center gap-3">
+                    <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-line bg-plum-100">
+                      {b.photo ? (
+                        <Image src={b.photo} alt={b.name} fill className="object-cover" />
                       ) : (
-                        <span className="rounded-full bg-emerald-100 text-emerald-900 font-bold px-2 py-0.5 text-[10px]">
-                          ✓ 100% Free
-                        </span>
+                        <div className="grid h-full place-items-center font-bold text-plum-900 text-base">
+                          {b.name[0]}
+                        </div>
                       )}
                     </div>
-                    <p className="text-xs text-ink-soft">
-                      {b.specialization || "Senior Beauty Specialist"}
-                      {b.experienceYears ? ` · ${b.experienceYears} yrs exp` : ""}
-                      {b.baseAddress ? ` · Base: ${b.baseAddress}` : ""}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBeauticianModal(b)}
+                          className="font-bold text-base text-plum-950 hover:text-rose-700 hover:underline cursor-pointer"
+                        >
+                          {b.name}
+                        </button>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-gold-400/20 px-2 py-0.5 text-[10px] font-semibold text-gold-900 border border-gold-300/60">
+                          <ShieldCheck className="size-3 text-gold-500" />
+                          <span>Verified</span>
+                        </span>
+                        {b.totalBookings > 0 ? (
+                          <span className="rounded-full bg-purple-100 text-purple-900 font-bold px-2 py-0.5 text-[10px]">
+                            {b.totalBookings} {b.totalBookings === 1 ? "Booking" : "Bookings"}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-100 text-emerald-900 font-bold px-2 py-0.5 text-[10px]">
+                            ✓ 100% Free
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-ink-soft">
+                        {b.specialization || "Senior Beauty Specialist"}
+                        {b.experienceYears ? ` · ${b.experienceYears} yrs exp` : ""}
+                        {b.baseAddress ? ` · Base: ${b.baseAddress}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right Action: WhatsApp Day Itinerary Dispatch */}
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`tel:${b.phone}`}
+                      className="inline-flex items-center gap-1 rounded-xl border border-line bg-white hover:bg-blush-50 px-3 py-1.5 text-xs font-semibold text-plum-900 transition"
+                    >
+                      <Phone className="size-3.5 text-ink-soft" />
+                      <span>Call</span>
+                    </a>
+                    <a
+                      href={b.dayWhatsAppSummaryUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#1f8f4e] px-3.5 py-1.5 text-xs font-bold text-white transition shadow-xs"
+                      title="Send entire day appointment brief to this beautician via WhatsApp"
+                    >
+                      <MessageCircle className="size-3.5" />
+                      <span>WhatsApp Daily Schedule</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* This beautician's bookings for the day (no slot grid) */}
+                {(() => {
+                  const dayBookings = [
+                    b.slots.morning.booking,
+                    b.slots.afternoon.booking,
+                    b.slots.evening.booking,
+                    ...b.slots.custom,
+                  ].filter((x): x is NonNullable<typeof x> => Boolean(x));
+                  return dayBookings.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-emerald-300/80 bg-emerald-50/30 px-3 py-2.5 text-xs font-medium text-emerald-900">
+                      No bookings on this date. Free to assign.
                     </p>
-                  </div>
-                </div>
-
-                {/* Right Action: WhatsApp Day Itinerary Dispatch */}
-                <div className="flex items-center gap-2">
-                  <a
-                    href={`tel:${b.phone}`}
-                    className="inline-flex items-center gap-1 rounded-xl border border-line bg-white hover:bg-blush-50 px-3 py-1.5 text-xs font-semibold text-plum-900 transition"
-                  >
-                    <Phone className="size-3.5 text-ink-soft" />
-                    <span>Call</span>
-                  </a>
-                  <a
-                    href={b.dayWhatsAppSummaryUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#1f8f4e] px-3.5 py-1.5 text-xs font-bold text-white transition shadow-xs"
-                    title="Send entire day appointment brief to this beautician via WhatsApp"
-                  >
-                    <MessageCircle className="size-3.5" />
-                    <span>WhatsApp Daily Schedule</span>
-                  </a>
-                </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {dayBookings.map((bk) => (
+                        <BookingPill key={bk.id} booking={bk} />
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
-
-              {/* 3 Slot Columns Matrix: Morning, Afternoon, Evening */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {/* Morning Slot */}
-                <SlotCard slotLabel="Morning (9:00 AM – 12:00 PM)" slotData={b.slots.morning} />
-
-                {/* Afternoon Slot */}
-                <SlotCard slotLabel="Afternoon (12:00 PM – 4:00 PM)" slotData={b.slots.afternoon} />
-
-                {/* Evening Slot */}
-                <SlotCard slotLabel="Evening (4:00 PM – 8:00 PM)" slotData={b.slots.evening} />
-              </div>
-
-              {/* Additional custom timed bookings if any */}
-              {b.slots.custom.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-line space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
-                    Additional Appointments on this Date:
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {b.slots.custom.map((cb) => (
-                      <BookingPill key={cb.id} booking={cb} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          ))
+            ))}
+          </PaginatedGrid>
         )}
       </div>
 
@@ -411,115 +382,19 @@ export function CalendarView({ schedule }: { schedule: DayScheduleResult }) {
   );
 }
 
-function SlotCard({
-  slotLabel,
-  slotData,
-}: {
-  slotLabel: string;
-  slotData: { isBooked: boolean; booking: ScheduledBooking | null };
-}) {
-  const isBooked = slotData.isBooked && slotData.booking;
-  const b = slotData.booking;
-
-  return (
-    <div
-      className={cn(
-        "rounded-xl border p-3 flex flex-col justify-between transition-all",
-        isBooked
-          ? "border-purple-300 bg-purple-50/50 shadow-2xs"
-          : "border-dashed border-emerald-300/80 bg-emerald-50/30"
-      )}
-    >
-      <div>
-        <div className="flex items-center justify-between text-[11px] font-semibold mb-2">
-          <span className="text-plum-950 font-bold">{slotLabel}</span>
-          {isBooked ? (
-            <span className="rounded-full bg-purple-200 text-purple-900 px-2 py-0.5 text-[10px] font-bold">
-              Booked
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-emerald-800 text-[10px] font-bold">
-              <CheckCircle2 className="size-3 text-emerald-600" />
-              <span>Available</span>
-            </span>
-          )}
-        </div>
-
-        {isBooked && b ? (
-          <div className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between">
-              <Link
-                href={`/admin/leads/${b.id}`}
-                className="font-bold text-plum-950 hover:text-rose-700 hover:underline flex items-center gap-1"
-                title="Open lead details"
-              >
-                <span>{b.clientName}</span>
-                <ExternalLink className="size-3 text-ink-soft" />
-              </Link>
-              {b.bookingRef && (
-                <span className="font-mono text-[10px] text-ink-soft">#{b.bookingRef}</span>
-              )}
-            </div>
-
-            <p className="text-ink-soft text-[11px] truncate flex items-center gap-1">
-              <MapPin className="size-3 shrink-0 text-rose-600" />
-              <span className="truncate">{b.address}</span>
-            </p>
-
-            <p className="text-plum-900 font-medium text-[11px] truncate">💆‍♀️ {b.serviceTitle}</p>
-
-            {b.finalAmount != null && (
-              <p className="text-emerald-800 font-semibold text-[11px]">
-                ₹{Math.round(b.finalAmount).toLocaleString("en-IN")}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="py-3 text-center text-xs text-emerald-800/80">
-            <span className="block font-medium">Slot Open</span>
-            <span className="text-[10px] text-ink-soft">Ready for doorstep booking</span>
-          </div>
-        )}
-      </div>
-
-      {isBooked && b && (
-        <div className="mt-2.5 pt-2 border-t border-purple-200/60 flex items-center justify-between gap-2">
-          <Link
-            href={`/admin/leads/${b.id}`}
-            className="text-[11px] font-semibold text-rose-800 hover:underline"
-          >
-            Manage Lead →
-          </Link>
-          {b.whatsappClientUrl && (
-            <a
-              href={b.whatsappClientUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#1f8f4e] hover:text-[#187a41]"
-              title="WhatsApp Client"
-            >
-              <MessageCircle className="size-3.5" />
-            </a>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function BookingPill({ booking }: { booking: ScheduledBooking }) {
   return (
     <div className="flex items-center justify-between rounded-lg border border-purple-200 bg-purple-50/70 px-2.5 py-1 text-xs">
       <div className="truncate">
         <Link
-          href={`/admin/leads/${booking.id}`}
+          href={`/admin/bookings/${booking.id}`}
           className="font-bold text-plum-950 hover:underline"
         >
           {booking.clientName}
         </Link>
         <span className="text-ink-soft ml-1">({booking.timeSlot || "Custom Slot"})</span>
       </div>
-      <Link href={`/admin/leads/${booking.id}`} className="text-rose-700 font-medium ml-2">
+      <Link href={`/admin/bookings/${booking.id}`} className="text-rose-700 font-medium ml-2">
         View →
       </Link>
     </div>

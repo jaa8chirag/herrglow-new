@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   CalendarCheck2,
+  Inbox,
   UserPlus,
   Users,
   Scissors,
@@ -29,7 +30,8 @@ import { Logo } from "@/components/brand/Logo";
 const ICON_MAP: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard,
   analytics: BarChart3,
-  leads: CalendarCheck2,
+  leads: Inbox,
+  bookings: CalendarCheck2,
   calendar: CalendarDays,
   applications: UserPlus,
   pros: Users,

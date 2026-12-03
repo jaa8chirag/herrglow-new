@@ -6,7 +6,7 @@ import { planPages } from "../seo/plan";
 import { syncPages } from "../seo/pages";
 import { mediaKeySet } from "./media";
 
-const PAGE = 40;
+const PAGE = 15;
 
 /* ───────────── Services ───────────── */
 export interface ServiceFilter {

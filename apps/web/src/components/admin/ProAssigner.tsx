@@ -166,8 +166,8 @@ export function ProAssigner({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
               {/* Clickable Avatar */}
               <button
                 type="button"
@@ -189,7 +189,7 @@ export function ProAssigner({
                 )}
               </button>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {/* Clickable Name */}
                   <button
                     type="button"
@@ -197,7 +197,7 @@ export function ProAssigner({
                     className="text-left group cursor-pointer inline-flex items-center gap-1.5"
                     title={`Click to view ${currentlyAssigned.name}'s full profile card`}
                   >
-                    <h3 className="font-bold text-base text-plum-950 group-hover:text-rose-700 group-hover:underline truncate">
+                    <h3 className="font-bold text-base text-plum-950 group-hover:text-rose-700 group-hover:underline">
                       {currentlyAssigned.name}
                     </h3>
                     <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded-md border border-rose-200">
@@ -223,7 +223,7 @@ export function ProAssigner({
             </div>
 
             {/* Direct WhatsApp Dispatch to Assigned Pro */}
-            <div className="w-full sm:w-auto shrink-0 flex flex-col gap-2">
+            <div className="w-full shrink-0 sm:w-auto">
               <a
                 href={currentlyAssigned.dispatchWhatsAppUrl}
                 target="_blank"
@@ -233,9 +233,6 @@ export function ProAssigner({
                 <MessageCircle className="size-4" />
                 <span>Dispatch Booking via WhatsApp</span>
               </a>
-              <p className="text-[10px] text-center text-ink-soft">
-                Sends formatted appointment details directly to {currentlyAssigned.name}
-              </p>
             </div>
           </div>
         </div>
@@ -737,7 +734,7 @@ export function ProAssigner({
                             </p>
                           </div>
                           <Link
-                            href={`/admin/leads/${eb.id}`}
+                            href={`/admin/bookings/${eb.id}`}
                             className="rounded-lg bg-white border border-purple-200 px-2.5 py-1 font-semibold text-purple-900 hover:bg-purple-100 transition shrink-0"
                           >
                             View Lead →

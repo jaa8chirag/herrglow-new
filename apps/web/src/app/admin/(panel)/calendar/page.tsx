@@ -16,7 +16,7 @@ export default async function AdminCalendarPage({
     <div className="space-y-6">
       <PageHeader
         title="Beautician Daily Roster & Schedule"
-        subtitle="Live matrix view of all verified staff, morning/afternoon/evening doorstep slots, and assigned bookings across Delhi NCR."
+        subtitle="All verified staff and the bookings assigned to each of them on the selected date."
       />
       <CalendarView schedule={schedule} />
     </div>

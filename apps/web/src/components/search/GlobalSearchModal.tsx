@@ -61,8 +61,8 @@ interface SearchResults {
 const TRENDING_SEARCHES = [
   { label: "HD Bridal Makeup", query: "HD Bridal Makeup", emoji: "👰" },
   { label: "Party Makeup & Hair", query: "Party Makeup", emoji: "✨" },
-  { label: "Rica Waxing", query: "Rica Wax", emoji: "🌿" },
-  { label: "O3+ Glow Facial", query: "O3+ Facial", emoji: "🌸" },
+  { label: "Premium Waxing", query: "Premium Wax", emoji: "🌿" },
+  { label: "Glow Facial", query: "Glow Facial", emoji: "🌸" },
   { label: "Gel Nail Extensions", query: "Gel Nail Extensions", emoji: "💅" },
   { label: "Complete Bridal Package", query: "Complete Bridal Package", emoji: "👑" },
   { label: "Saree & Lehenga Draping", query: "Draping", emoji: "🥻" },
@@ -522,8 +522,8 @@ export function GlobalSearchModal({ isOpen, onClose }: { isOpen: boolean; onClos
                   No matches found for &ldquo;{query}&rdquo;
                 </h3>
                 <p className="text-xs text-ink-soft max-w-sm mx-auto">
-                  Try checking your spelling or search for popular terms like <em>Rica Wax</em>,{" "}
-                  <em>Bridal Makeup</em>, <em>O3+ Facial</em>, or <em>Nail Art</em>.
+                  Try checking your spelling or search for popular terms like <em>Premium Wax</em>,{" "}
+                  <em>Bridal Makeup</em>, <em>Glow Facial</em>, or <em>Nail Art</em>.
                 </p>
               </div>
 

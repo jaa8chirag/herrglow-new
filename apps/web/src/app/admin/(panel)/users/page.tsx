@@ -4,10 +4,15 @@ import { CreateUserForm, ResetPasswordForm } from "@/components/admin/UserForms"
 import { Pill, inputCls } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { setActiveAction, setRoleAction } from "./actions";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
-export default async function UsersPage() {
+export default async function UsersPage(props: PageProps<"/admin/users">) {
   const me = await requireAdmin("users");
-  const users = await listAdmins();
+  const sp = await props.searchParams;
+  const allUsers = await listAdmins();
+  const pg = paginate(allUsers, pageParam(sp.page));
+  const users = pg.items;
   return (
     <>
       <PageHeader
@@ -87,6 +92,7 @@ export default async function UsersPage() {
           );
         })}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} />
     </>
   );
 }

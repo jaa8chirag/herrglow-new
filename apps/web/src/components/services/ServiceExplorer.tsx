@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Card, cn } from "@herrglow/ui";
 import { Photo } from "@/components/Photo";
+import { PaginatedGrid } from "@/components/PaginatedGrid";
 
 export interface ExplorerVariant {
   name: string;
@@ -42,9 +43,9 @@ export interface ExplorerItem {
 const WAXING_SUBCATS = [
   { id: "all", label: "All Waxing", keywords: [] },
   {
-    id: "rica",
-    label: "Rica Wax (Painless & Anti-Tan)",
-    keywords: ["rica", "white chocolate", "aloe"],
+    id: "premium",
+    label: "Premium Wax (Painless & Anti-Tan)",
+    keywords: ["premium", "white chocolate", "aloe", "peel-off", "roll-on"],
   },
   { id: "honey", label: "Honey / Regular Wax", keywords: ["honey", "regular"] },
   { id: "combos", label: "Full Body & Combos", keywords: ["full body", "combo", "arms", "legs"] },
@@ -82,14 +83,18 @@ const MAKEUP_SUBCATS = [
 
 const SKINCARE_SUBCATS = [
   { id: "all", label: "All Skincare", keywords: [] },
-  { id: "o3", label: "O3+ Brightening & Glow", keywords: ["o3", "power oxygen", "sea white"] },
+  {
+    id: "brightening",
+    label: "Brightening & Glow",
+    keywords: ["brightening", "power oxygen", "sea white"],
+  },
   {
     id: "cleanups",
     label: "Express Cleanups",
     keywords: ["cleanup", "clean-up", "fruit", "instant"],
   },
-  { id: "anti-tan", label: "Anti-Tan & Detox", keywords: ["tan", "sara oxy", "cheryl", "detox"] },
-  { id: "derma", label: "Hydra & Luxury Derma", keywords: ["hydra", "derma", "gold", "lotus"] },
+  { id: "anti-tan", label: "Anti-Tan & Detox", keywords: ["tan", "oxy", "detox"] },
+  { id: "derma", label: "Hydra & Luxury Derma", keywords: ["hydra", "derma", "gold", "radiant"] },
   {
     id: "threading",
     label: "Threading & Face Wax",
@@ -296,7 +301,7 @@ export function ServiceExplorer({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 type="search"
-                placeholder="Search services (e.g., Rica Wax, O3+ Facial, HD Bridal)..."
+                placeholder="Search services (e.g., Premium Wax, Glow Facial, HD Bridal)..."
                 className="min-h-11 w-full rounded-full border border-line bg-white pl-11 pr-4 text-sm focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-600/20 shadow-xs"
               />
             </label>
@@ -388,7 +393,10 @@ export function ServiceExplorer({
             </span>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <PaginatedGrid
+            className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            resetKey={group.slug + group.items.length}
+          >
             {group.items.map((s) => {
               const effectiveLow = calculateAreaPrice(s.price);
               const effectiveHigh = s.maxPrice != null ? calculateAreaPrice(s.maxPrice) : null;
@@ -467,12 +475,12 @@ export function ServiceExplorer({
                     <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-emerald-800 bg-emerald-50/80 rounded-md px-2 py-1 border border-emerald-200/60">
                       <ShieldCheck className="size-3.5 shrink-0 text-emerald-600" />
                       <span className="truncate">
-                        {s.categorySlug === "makeup" && "100% Genuine MAC/Huda · Doorstep Artist"}
+                        {s.categorySlug === "makeup" && "100% Genuine Products · Doorstep Artist"}
                         {s.categorySlug === "salon-at-home" &&
-                          "Italian Rica Wax · Sanitized Disposables"}
+                          "Premium Wax · Sanitized Disposables"}
                         {s.categorySlug === "facial-skincare" &&
-                          "O3+ Glow Range · Extraction & Massage"}
-                        {s.categorySlug === "hair" && "L'Oreal & Keratin · Advanced Styling"}
+                          "Brightening Glow Range · Extraction & Massage"}
+                        {s.categorySlug === "hair" && "Keratin Spa · Advanced Styling"}
                         {s.categorySlug === "nails" && "Non-Toxic Gel · Cuticle Care & Shine"}
                         {s.categorySlug === "mehndi" && "100% Herbal Henna · Deep Dark Stain"}
                         {s.categorySlug === "pre-bridal" &&
@@ -529,7 +537,7 @@ export function ServiceExplorer({
                       </div>
 
                       <Link
-                        href={`/services/${s.categorySlug}/${s.slug}#book`}
+                        href={`/book?service=${encodeURIComponent(s.slug)}`}
                         className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-plum-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-soft transition hover:bg-rose-700 active:scale-95"
                       >
                         <span>Book Now</span>
@@ -540,7 +548,7 @@ export function ServiceExplorer({
                 </Card>
               );
             })}
-          </div>
+          </PaginatedGrid>
         </section>
       ))}
 

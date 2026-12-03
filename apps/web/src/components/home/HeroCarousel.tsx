@@ -54,7 +54,7 @@ const DEFAULT_SLIDES: HeroSlide[] = [
     title: "Doorstep Salon & Pampering",
     subtitle: "Premium salon pampering delivered directly to your living room",
     highlight: "100% Verified Female Beauticians",
-    href: "/contact#book",
+    href: "/book",
     buttonText: "Book At-Home Visit",
   },
 ];

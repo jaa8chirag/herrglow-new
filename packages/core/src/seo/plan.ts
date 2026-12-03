@@ -97,7 +97,9 @@ export async function planPages(opts: { treatAsActive?: string[] } = {}): Promis
     );
     const rows = c.services.filter((r) => eligible.has(r.serviceId) && !!r.localContent);
     const drafts = rows.filter((r) => r.contentStatus === "DRAFT").length;
-    const publishedRows = rows.filter((r) => r.contentStatus === "PUBLISHED");
+    const publishedRows = c.services.filter(
+      (r) => r.contentStatus === "PUBLISHED" && !!r.localContent && serviceSlug.has(r.serviceId)
+    );
 
     const areas = c.areas.filter((a) => {
       const activePros = a.coverage.filter((cv) => cv.pro.status === "ACTIVE").length;

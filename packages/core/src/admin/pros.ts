@@ -142,18 +142,100 @@ export async function saveProProfile(id: string, i: ProProfileInput) {
   return syncPages();
 }
 
-/** Private contact data: stored for admin/ops only, never selected by public queries. */
-export async function savePrivate(
-  proId: string,
-  i: { phone?: string; email?: string; addressLine?: string; pincode?: string }
-) {
+export interface ProPrivateInput {
+  phone?: string;
+  email?: string;
+  addressLine?: string;
+  landmark?: string;
+  pincode?: string;
+  serviceAreasText?: string;
+  travelRadius?: number | null;
+  artistType?: string;
+  parlourName?: string;
+  parlourAddress?: string;
+  portfolioUrl?: string;
+  servicesText?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+/** Private contact + registration data: stored for admin/ops only, never selected by public queries. */
+export async function savePrivate(proId: string, i: ProPrivateInput) {
+  const t = (v: string | undefined, max = 300) => v?.trim().slice(0, max) || null;
+  const hasCoords = i.latitude != null && i.longitude != null;
   const data = {
-    phone: i.phone?.trim() || null,
-    email: i.email?.trim() || null,
-    addressLine: i.addressLine?.trim() || null,
-    pincode: i.pincode?.trim() || null,
+    phone: t(i.phone, 20),
+    email: t(i.email, 120),
+    addressLine: t(i.addressLine),
+    landmark: t(i.landmark, 120),
+    pincode: t(i.pincode, 10),
+    serviceAreasText: t(i.serviceAreasText, 1000),
+    travelRadius: i.travelRadius && i.travelRadius > 0 ? Math.min(100, i.travelRadius) : null,
+    artistType:
+      i.artistType === "PARLOUR_OWNER" ? "PARLOUR_OWNER" : i.artistType ? "FREELANCER" : null,
+    parlourName: t(i.parlourName, 120),
+    parlourAddress: t(i.parlourAddress, 250),
+    portfolioUrl: t(i.portfolioUrl),
+    servicesText: t(i.servicesText, 500),
+    ...(hasCoords
+      ? {
+          latitude: i.latitude!,
+          longitude: i.longitude!,
+          locationUpdatedAt: new Date(),
+          locationSource: "admin",
+        }
+      : {}),
   };
   await prisma.proPrivate.upsert({ where: { proId }, update: data, create: { proId, ...data } });
+}
+
+/** Secret link token so the artist can share a live GPS fix from her phone (no login needed). */
+export async function ensureLocationToken(proId: string) {
+  const cur = await prisma.proPrivate.findUnique({
+    where: { proId },
+    select: { locationToken: true },
+  });
+  if (cur?.locationToken) return cur.locationToken;
+  const token = (await import("node:crypto")).randomBytes(18).toString("base64url");
+  await prisma.proPrivate.upsert({
+    where: { proId },
+    update: { locationToken: token },
+    create: { proId, locationToken: token },
+  });
+  return token;
+}
+
+export async function rotateLocationToken(proId: string) {
+  await prisma.proPrivate.update({ where: { proId }, data: { locationToken: null } });
+  return ensureLocationToken(proId);
+}
+
+/** Called from the public share-location page. Returns the artist's first name on success. */
+export async function recordProLocationByToken(
+  token: string,
+  lat: number,
+  lng: number,
+  accuracy?: number
+): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+  if (!token || token.length < 16) return { ok: false, error: "Invalid link" };
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+    return { ok: false, error: "Invalid location" };
+  const row = await prisma.proPrivate.findUnique({
+    where: { locationToken: token },
+    select: { proId: true, pro: { select: { name: true } } },
+  });
+  if (!row) return { ok: false, error: "This link is no longer valid" };
+  await prisma.proPrivate.update({
+    where: { proId: row.proId },
+    data: {
+      latitude: lat,
+      longitude: lng,
+      locationAccuracy: accuracy != null && Number.isFinite(accuracy) ? Math.round(accuracy) : null,
+      locationUpdatedAt: new Date(),
+      locationSource: "live-link",
+    },
+  });
+  return { ok: true, name: row.pro.name.split(" ")[0] ?? row.pro.name };
 }
 
 export async function setProServices(proId: string, serviceIds: string[]) {

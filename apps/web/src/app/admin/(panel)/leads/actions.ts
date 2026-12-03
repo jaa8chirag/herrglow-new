@@ -2,7 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { PIPELINE, updateLead } from "@herrglow/core";
+import { redirect } from "next/navigation";
+import {
+  PIPELINE,
+  bookLead,
+  deleteLead,
+  saveBill,
+  updateLead,
+  updateLeadDetails,
+  type Bill,
+} from "@herrglow/core";
 import { log, requireAdmin } from "@/lib/admin";
 
 const num = z
@@ -29,13 +38,16 @@ export async function saveLead(fd: FormData) {
     status: d.status as never,
     adminNote: d.adminNote ?? null,
     proId: d.proId || null,
-    amount: d.amount,
-    discount: d.discount,
-    finalAmount: d.finalAmount,
+    // amounts now come from the bill; only touch them if a form still sends them
+    ...(fd.has("amount") ? { amount: d.amount } : {}),
+    ...(fd.has("discount") ? { discount: d.discount } : {}),
+    ...(fd.has("finalAmount") ? { finalAmount: d.finalAmount } : {}),
   });
   await log(me, "lead.update", "Lead", d.id, { status: d.status });
   revalidatePath("/admin/leads");
+  revalidatePath("/admin/bookings");
   revalidatePath(`/admin/leads/${d.id}`);
+  revalidatePath(`/admin/bookings/${d.id}`);
 }
 
 /** One-click move from list/board. */
@@ -47,7 +59,9 @@ export async function moveLead(fd: FormData) {
   await updateLead(id, { status: status as never });
   await log(me, "lead.move", "Lead", id, { status });
   revalidatePath("/admin/leads");
+  revalidatePath("/admin/bookings");
   revalidatePath(`/admin/leads/${id}`);
+  revalidatePath(`/admin/bookings/${id}`);
   revalidatePath("/admin");
 }
 
@@ -55,12 +69,11 @@ export async function moveLead(fd: FormData) {
 export async function assignNearestPro(leadId: string, proId: string) {
   const me = await requireAdmin("leads");
   if (!leadId || !proId) throw new Error("Missing leadId or proId");
-  const lead = await updateLead(leadId, {
-    proId,
-    status: "BOOKED",
-  });
+  // assigns the beautician, marks BOOKED and saves a bill with real service names and prices
+  const lead = await bookLead(leadId, proId);
   await log(me, "lead.assign_pro", "Lead", leadId, { proId, status: "BOOKED" });
   revalidatePath("/admin/leads");
+  revalidatePath("/admin/bookings");
   revalidatePath(`/admin/leads/${leadId}`);
   revalidatePath("/admin");
   return { success: true, lead };
@@ -73,7 +86,70 @@ export async function unassignPro(leadId: string) {
   const lead = await updateLead(leadId, { proId: null });
   await log(me, "lead.unassign_pro", "Lead", leadId, {});
   revalidatePath("/admin/leads");
+  revalidatePath("/admin/bookings");
   revalidatePath(`/admin/leads/${leadId}`);
   revalidatePath("/admin");
   return { success: true, lead };
+}
+
+function refresh(id: string) {
+  for (const p of [
+    "/admin/leads",
+    "/admin/bookings",
+    `/admin/leads/${id}`,
+    `/admin/bookings/${id}`,
+    "/admin",
+  ])
+    revalidatePath(p);
+}
+
+const detailsSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(10).max(20),
+  email: z.string().trim().max(120).optional(),
+  address: z.string().trim().max(300).optional(),
+  eventDate: z.string().trim().optional(),
+  timeSlot: z.string().trim().max(60).optional(),
+  guestCount: z.string().trim().optional(),
+  venue: z.string().trim().max(120).optional(),
+  message: z.string().trim().max(1000).optional(),
+});
+
+/** Edit customer + appointment details. */
+export async function saveLeadDetails(fd: FormData) {
+  const me = await requireAdmin("leads");
+  const d = detailsSchema.parse(Object.fromEntries(fd));
+  const t24 = /^(\d{2}):(\d{2})$/.exec(d.timeSlot ?? "");
+  const timeSlot = t24
+    ? `${Number(t24[1]) % 12 || 12}:${t24[2]} ${Number(t24[1]) >= 12 ? "PM" : "AM"}`
+    : d.timeSlot;
+  await updateLeadDetails(d.id, {
+    ...d,
+    timeSlot,
+    guestCount: d.guestCount ? Number(d.guestCount) : null,
+  });
+  await log(me, "lead.details", "Lead", d.id, {});
+  refresh(d.id);
+}
+
+/** Save the bill (line items, discount, advance received). */
+export async function saveLeadBill(id: string, bill: Bill) {
+  const me = await requireAdmin("leads");
+  const saved = await saveBill(id, bill);
+  await log(me, "lead.bill", "Lead", id, { items: saved.items.length });
+  refresh(id);
+  return saved;
+}
+
+export async function removeLead(fd: FormData) {
+  const me = await requireAdmin("leads");
+  const id = String(fd.get("id") ?? "");
+  if (!id) throw new Error("Missing id");
+  await deleteLead(id);
+  await log(me, "lead.delete", "Lead", id, {});
+  revalidatePath("/admin/leads");
+  revalidatePath("/admin/bookings");
+  revalidatePath("/admin");
+  redirect(String(fd.get("back") ?? "/admin/leads"));
 }

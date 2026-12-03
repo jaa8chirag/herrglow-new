@@ -38,6 +38,7 @@ export async function desiredPages(): Promise<Desired[]> {
     [urls.services(), true],
     [urls.packages(), true],
     [urls.join(), true],
+    [urls.book(), true],
     [urls.privacy(), false],
     [urls.terms(), false],
   ] as const)
@@ -117,6 +118,18 @@ export async function desiredPages(): Promise<Desired[]> {
       inSitemap: true,
       qualityScore: 80,
     });
+    for (const catSlug of catSlugs) {
+      const catCityUrl = urls.categoryCity(catSlug, c.slug);
+      if (catCityUrl === urls.cityHub(c.slug)) continue;
+      add({
+        url: catCityUrl,
+        type: "CATEGORY_CITY",
+        entityId: `${catSlug}|${c.slug}`,
+        isIndexable: true,
+        inSitemap: true,
+        qualityScore: 85,
+      });
+    }
     for (const a of c.areaSlugs)
       add({
         url: urls.area(a),
@@ -126,7 +139,9 @@ export async function desiredPages(): Promise<Desired[]> {
         inSitemap: true,
         qualityScore: 70,
       });
-    for (const sc of c.publishedServiceCities)
+    const publishedSlugs = new Set<string>();
+    for (const sc of c.publishedServiceCities) {
+      publishedSlugs.add(sc.serviceSlug);
       add({
         url: urls.serviceCity(sc.serviceSlug, c.slug),
         type: "SERVICE_CITY",
@@ -136,6 +151,21 @@ export async function desiredPages(): Promise<Desired[]> {
         qualityScore: 80,
         lastmod: sc.updatedAt,
       });
+    }
+    // Ensure every active service also has a reachable service×city page even before custom local content is seeded
+    for (const s of services) {
+      if (publishedSlugs.has(s.slug)) continue;
+      const indexable = words(s.description) >= 80;
+      add({
+        url: urls.serviceCity(s.slug, c.slug),
+        type: "SERVICE_CITY",
+        entityId: `${s.slug}|${c.slug}`,
+        isIndexable: indexable,
+        inSitemap: indexable,
+        qualityScore: 65,
+        lastmod: s.updatedAt,
+      });
+    }
   }
   const proSlugs = new Set(plan.cities.flatMap((c) => c.proSlugs));
   const proIndexable = new Set(plan.cities.flatMap((c) => c.proIndexableSlugs));

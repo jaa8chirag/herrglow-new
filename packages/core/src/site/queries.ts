@@ -226,7 +226,7 @@ export async function getCityHub(slug: string) {
 }
 
 export async function getServiceCity(serviceSlug: string, citySlug: string) {
-  const row = await prisma.serviceCity.findFirst({
+  let row = await prisma.serviceCity.findFirst({
     where: {
       contentStatus: "PUBLISHED",
       service: { slug: serviceSlug, ...liveService },
@@ -237,22 +237,138 @@ export async function getServiceCity(serviceSlug: string, citySlug: string) {
       city: true,
     },
   });
-  if (!row) return null;
+  if (!row) {
+    const [service, city] = await Promise.all([
+      prisma.service.findFirst({
+        where: { slug: serviceSlug, ...liveService },
+        include: { category: true, variants: { orderBy: { sortOrder: "asc" } } },
+      }),
+      prisma.city.findFirst({
+        where: { slug: citySlug, isActive: true },
+      }),
+    ]);
+    if (!service || !city) return null;
+    row = {
+      serviceId: service.id,
+      cityId: city.id,
+      priceOverride: null,
+      localContent:
+        service.description ||
+        service.shortDescription ||
+        `Book verified doorstep ${service.title.toLowerCase()} in ${city.name} with sanitized kits and verified female artists.`,
+      faqs: service.faqs,
+      contentStatus: "PUBLISHED",
+      generatedAt: service.updatedAt,
+      active: true,
+      service,
+      city,
+    };
+  }
   const proIds = await cityProIds(citySlug);
   const offering = await prisma.proService.findMany({
     where: { serviceId: row.serviceId, proId: { in: proIds } },
     select: { proId: true },
   });
-  const pros = await prisma.pro.findMany({
-    where: { id: { in: offering.map((o) => o.proId) } },
-    select: publicProSelect,
-    orderBy: { experienceYears: "desc" },
-  });
-  const proPages = await prisma.page.findMany({
-    where: { type: "PRO", isIndexable: true },
-    select: { entityId: true },
-  });
-  return { row, pros, proPageSlugs: new Set(proPages.map((p) => p.entityId!)) };
+  const targetProIds = offering.length > 0 ? offering.map((o) => o.proId) : proIds;
+  const [pros, proPages, cityAreas, areaPages, related] = await Promise.all([
+    prisma.pro.findMany({
+      where: { id: { in: targetProIds } },
+      select: publicProSelect,
+      orderBy: { experienceYears: "desc" },
+      take: 12,
+    }),
+    prisma.page.findMany({
+      where: { type: "PRO", isIndexable: true },
+      select: { entityId: true },
+    }),
+    prisma.area.findMany({
+      where: { citySlug, status: "ACTIVE" },
+      orderBy: [{ leadCount: "desc" }, { name: "asc" }],
+      select: { slug: true, name: true },
+      take: 18,
+    }),
+    prisma.page.findMany({
+      where: { type: "AREA", isIndexable: true },
+      select: { entityId: true },
+    }),
+    prisma.service.findMany({
+      where: {
+        categoryId: row.service.categoryId,
+        id: { not: row.serviceId },
+        ...liveService,
+      },
+      orderBy: [{ leadCount: "desc" }, { sort: "asc" }],
+      select: { slug: true, title: true, price: true, offerPrice: true },
+      take: 6,
+    }),
+  ]);
+  return {
+    row,
+    pros,
+    proPageSlugs: new Set(proPages.map((p) => p.entityId!)),
+    cityAreas: cityAreas.filter((a) => a.slug !== citySlug),
+    areaPageSlugs: new Set(areaPages.map((a) => a.entityId!)),
+    related,
+  };
+}
+
+export async function getCategoryCity(categorySlug: string, citySlug: string) {
+  const [category, city] = await Promise.all([
+    prisma.category.findFirst({
+      where: { slug: categorySlug, status: "ACTIVE" },
+      include: {
+        services: {
+          where: liveService,
+          orderBy: [{ sort: "asc" }, { leadCount: "desc" }],
+          include: {
+            variants: { orderBy: { sortOrder: "asc" } },
+            cities: {
+              where: { city: { slug: citySlug }, active: true },
+              select: { priceOverride: true },
+            },
+          },
+        },
+      },
+    }),
+    prisma.city.findFirst({
+      where: { slug: citySlug, isActive: true },
+      include: {
+        areas: {
+          where: { status: "ACTIVE" },
+          orderBy: [{ leadCount: "desc" }, { name: "asc" }],
+          select: { slug: true, name: true },
+        },
+      },
+    }),
+  ]);
+  if (!category || !city) return null;
+
+  const proIds = await cityProIds(citySlug);
+  const [pros, proPages, cityPages, areaPages] = await Promise.all([
+    prisma.pro.findMany({
+      where: { id: { in: proIds } },
+      select: publicProSelect,
+      orderBy: { experienceYears: "desc" },
+    }),
+    prisma.page.findMany({ where: { type: "PRO", isIndexable: true }, select: { entityId: true } }),
+    prisma.page.findMany({
+      where: { type: "SERVICE_CITY", entityId: { endsWith: `|${citySlug}` } },
+      select: { entityId: true },
+    }),
+    prisma.page.findMany({
+      where: { type: "AREA", isIndexable: true },
+      select: { entityId: true },
+    }),
+  ]);
+
+  return {
+    category,
+    city,
+    pros,
+    proPageSlugs: new Set(proPages.map((p) => p.entityId!)),
+    serviceCityPageSlugs: new Set(cityPages.map((p) => p.entityId!.split("|")[0]!)),
+    areaPageSlugs: new Set(areaPages.map((a) => a.entityId!)),
+  };
 }
 
 export async function getAreaPage(slug: string) {

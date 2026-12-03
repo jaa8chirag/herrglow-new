@@ -12,6 +12,13 @@ export const PIPELINE: LeadStatus[] = [
   "COMPLETED",
   "LOST",
 ];
+/** Leads = enquiries we still need to talk to. Bookings = confirmed, a beautician is assigned. */
+export const LEAD_STATUSES: LeadStatus[] = ["NEW", "CONTACTED", "FOLLOW_UP", "QUOTED", "LOST"];
+export const BOOKING_STATUSES: LeadStatus[] = ["BOOKED", "COMPLETED"];
+export type LeadKind = "leads" | "bookings";
+const statusesOf = (k?: LeadKind) =>
+  k === "leads" ? LEAD_STATUSES : k === "bookings" ? BOOKING_STATUSES : undefined;
+
 export const STATUS_LABEL: Record<LeadStatus, string> = {
   NEW: "New",
   CONTACTED: "Contacted",
@@ -23,25 +30,35 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 };
 
 export interface LeadFilter {
+  /** which side of the pipeline to show; omit for everything */
+  kind?: LeadKind;
   status?: LeadStatus;
   outOfArea?: boolean;
   unassigned?: boolean;
   q?: string;
   page?: number;
 }
-const PAGE = 40;
+const PAGE = 15;
 
-export async function leadCounts() {
+export async function leadCounts(kind?: LeadKind) {
+  const scope = statusesOf(kind) ? { status: { in: statusesOf(kind)! } } : {};
   const [byStatus, outOfArea, unassigned, total] = await Promise.all([
-    prisma.lead.groupBy({ by: ["status"], _count: true }),
-    prisma.lead.count({ where: { tags: { has: OUT_OF_AREA } } }),
+    prisma.lead.groupBy({ by: ["status"], where: scope, _count: true }),
+    prisma.lead.count({ where: { ...scope, tags: { has: OUT_OF_AREA } } }),
     prisma.lead.count({
       where: {
         proId: null,
-        status: { in: ["NEW", "BOOKED", "CONTACTED", "FOLLOW_UP", "QUOTED"] as LeadStatus[] },
+        status: {
+          in:
+            kind === "leads"
+              ? LEAD_STATUSES.filter((s) => s !== "LOST")
+              : kind === "bookings"
+                ? BOOKING_STATUSES
+                : (["NEW", "BOOKED", "CONTACTED", "FOLLOW_UP", "QUOTED"] as LeadStatus[]),
+        },
       },
     }),
-    prisma.lead.count(),
+    prisma.lead.count({ where: scope }),
   ]);
   return {
     byStatus: Object.fromEntries(byStatus.map((b) => [b.status, b._count])) as Partial<
@@ -54,12 +71,20 @@ export async function leadCounts() {
 }
 
 const where = (f: LeadFilter) => ({
-  ...(f.status ? { status: f.status } : {}),
+  ...(f.status
+    ? { status: f.status }
+    : statusesOf(f.kind)
+      ? { status: { in: statusesOf(f.kind)! } }
+      : {}),
   ...(f.outOfArea ? { tags: { has: OUT_OF_AREA } } : {}),
   ...(f.unassigned
     ? {
         proId: null,
-        status: { in: ["NEW", "BOOKED", "CONTACTED", "FOLLOW_UP", "QUOTED"] as LeadStatus[] },
+        status: {
+          in: (f.kind === "bookings"
+            ? BOOKING_STATUSES
+            : ["NEW", "BOOKED", "CONTACTED", "FOLLOW_UP", "QUOTED"]) as LeadStatus[],
+        },
       }
     : {}),
   ...(f.q
@@ -111,13 +136,13 @@ export async function listLeads(f: LeadFilter) {
 /** Board view: latest 25 per column plus the true column totals. */
 export async function leadBoard(f: Omit<LeadFilter, "status" | "page">) {
   return Promise.all(
-    PIPELINE.map(async (status) => ({
+    (statusesOf(f.kind) ?? PIPELINE).map(async (status) => ({
       status,
       total: await prisma.lead.count({ where: where({ ...f, status }) }),
       items: await prisma.lead.findMany({
         where: where({ ...f, status }),
         orderBy: { createdAt: "desc" },
-        take: 25,
+        take: 75,
         select: row,
       }),
     }))

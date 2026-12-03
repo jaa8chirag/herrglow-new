@@ -3,13 +3,17 @@ import { PageHeader, Panel, Table, Td } from "@/components/admin/layout";
 import { Field, Pill, SubmitButton, inputCls } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { addRedirect, removeRedirect } from "./actions";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
 export default async function RedirectsPage(props: PageProps<"/admin/redirects">) {
   await requireAdmin("redirects");
   const sp = await props.searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const q = one(sp.q)?.trim() || undefined;
-  const rows = await listRedirects(q);
+  const allRows = await listRedirects(q);
+  const pg = paginate(allRows, pageParam(sp.page));
+  const rows = pg.items;
   return (
     <>
       <PageHeader
@@ -53,7 +57,7 @@ export default async function RedirectsPage(props: PageProps<"/admin/redirects">
       </form>
       <Table
         head={["From", "To", "Type", "Note", ""]}
-        empty={rows.length ? undefined : "No rules."}
+        empty={allRows.length ? undefined : "No rules."}
       >
         {rows.map((r) => (
           <tr key={r.fromPath}>
@@ -74,6 +78,7 @@ export default async function RedirectsPage(props: PageProps<"/admin/redirects">
           </tr>
         ))}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} params={{ q }} />
     </>
   );
 }

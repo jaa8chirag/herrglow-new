@@ -49,6 +49,11 @@ export function decideLegacy(rawPath: string, ctx: LegacyContext): LegacyDecisio
   const stat = LEGACY_STATIC_REDIRECTS[path];
   if (stat) return { kind: "redirect", to: stat, code: 301 };
 
+  const doubledAtHome = /^\/salon-at-home-at-home-([a-z0-9-]+)$/.exec(path);
+  if (doubledAtHome) {
+    return { kind: "redirect", to: `/salon-at-home-${doubledAtHome[1]}`, code: 301 };
+  }
+
   // the URL exists on the new site (area pages, city hubs, /services, /join-as-beautician, service×city, …): same URL
   if (ctx.pageUrls.has(path)) return { kind: "pass" };
 

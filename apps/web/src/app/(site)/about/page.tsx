@@ -40,8 +40,8 @@ const PILLARS = [
   },
   {
     icon: Award,
-    title: "100% Genuine Luxury Brands",
-    desc: "We exclusively formulate and style with authentic international products: MAC, Bobbi Brown, Kryolan, Dyson, Rica and O3+. Absolutely zero counterfeit or diluted products.",
+    title: "100% Genuine Professional Products",
+    desc: "We exclusively use authentic, salon-grade professional products and tools. Absolutely zero counterfeit or diluted products.",
   },
   {
     icon: HeartHandshake,

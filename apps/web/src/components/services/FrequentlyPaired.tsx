@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Check, Clock, Sparkles } from "lucide-react";
+import { Check, Clock, Sparkles } from "lucide-react";
 import { Button, cn } from "@herrglow/ui";
 
 interface AddonOption {
@@ -72,13 +72,11 @@ export function FrequentlyPaired({
   const [selected, setSelected] = useState<string[]>([]);
 
   const toggle = (id: string, name: string) => {
-    setSelected((prev) => {
-      const active = !prev.includes(id);
-      const next = active ? [...prev, id] : prev.filter((x) => x !== id);
-      // Dispatch custom event to notify BookingForm
-      window.dispatchEvent(new CustomEvent("hg-addon-toggle", { detail: { id, name, active } }));
-      return next;
-    });
+    const active = !selected.includes(id);
+    setSelected((prev) =>
+      active ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((x) => x !== id)
+    );
+    window.dispatchEvent(new CustomEvent("hg-addon-toggle", { detail: { id, name, active } }));
   };
 
   const scrollToBook = () => {

@@ -3,7 +3,6 @@ import { getBlogs, getHomeExtras, getPopularServices, getTestimonials } from "@h
 import {
   ArtistsCarousel,
   BlogCards,
-  BrandMarquee,
   CategoryBento,
   CityCards,
   FaqSection,
@@ -190,7 +189,6 @@ export default async function HomePage() {
         images={heroImages}
       />
       <TrustBadges />
-      <BrandMarquee />
       <CategoryBento cats={catTiles} />
       <PopularSlider items={slides} />
       <PackagesBand items={pkgs} />

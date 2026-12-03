@@ -84,9 +84,9 @@ export default function DesignPage() {
 
       <Section tone="blush">
         <Container>
-          <SectionHeading eyebrow="Marquee" title="Products our artists work with" />
+          <SectionHeading eyebrow="Marquee" title="Services we offer" />
           <Marquee duration={30}>
-            {["MAC", "Huda Beauty", "Kryolan", "Estée Lauder", "Lakmé", "Bobbi Brown"].map((b) => (
+            {["Bridal", "Party Makeup", "Facials", "Waxing", "Mehndi", "Nails"].map((b) => (
               <span key={b} className="px-6 font-serif text-3xl text-plum-700/70">
                 {b}
               </span>

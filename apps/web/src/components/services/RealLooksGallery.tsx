@@ -11,7 +11,6 @@ interface LookItem {
   toneLabel: string;
   occasion: string;
   description: string;
-  products: string;
   highlights: string[];
 }
 
@@ -24,7 +23,6 @@ const LOOKS: LookItem[] = [
     occasion: "Traditional Pheras & Wedding",
     description:
       "Sabyasachi-inspired warm golden lids with a timeless velvet red lip. Base calibrated for zero flashback under professional flash photography.",
-    products: "MAC Studio Fix · Kryolan Derma · Huda Beauty Rose Quartz",
     highlights: ["Zero white cast / flashback", "16-hour sweat-proof", "Real skin texture visible"],
   },
   {
@@ -35,7 +33,6 @@ const LOOKS: LookItem[] = [
     occasion: "Day Wedding & Anand Karaj",
     description:
       "Flawlessly matched deep golden undertones. Never grey or chalky. Emphasizes natural skin glow with warm bronze lids and glossy nude lips.",
-    products: "NARS Sheer Glow · Charlotte Tilbury Filter · Fenty Beauty Gloss",
     highlights: ["No grey or ashy undertone", "Natural glass-skin hydration", "Featherweight feel"],
   },
   {
@@ -46,7 +43,6 @@ const LOOKS: LookItem[] = [
     occasion: "Sangeet, Cocktail & Reception",
     description:
       "Soft metallic bronze smoky eye paired with sculpted cheekbones and an overline nude pout. Built to last through long hours of dancing.",
-    products: "Anastasia Beverly Hills · Dior Backstage · Too Faced Born This Way",
     highlights: ["Crease-proof eye makeup", "Transfer-resistant lipstick", "High-def contouring"],
   },
   {
@@ -57,7 +53,6 @@ const LOOKS: LookItem[] = [
     occasion: "Haldi & Mehendi Ceremonies",
     description:
       "Breathable, lightweight tinted base with fresh coral-pink cheeks and waterproof defined lashes that withstand heat, humidity, and turmeric splashes.",
-    products: "Rare Beauty Soft Pinch · Benefit Benetint · Bobbi Brown Long-Wear",
     highlights: [
       "Waterproof & humidity-proof",
       "Minimal effortless look",
@@ -151,10 +146,6 @@ export function RealLooksGallery() {
                   </li>
                 ))}
               </ul>
-            </div>
-
-            <div className="mt-4 border-t border-line/60 pt-3 text-[0.72rem] text-ink-soft">
-              <strong className="text-plum-900">Products used:</strong> {look.products}
             </div>
           </article>
         ))}

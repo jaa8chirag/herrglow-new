@@ -4,6 +4,7 @@ import type { ProStatus } from "@herrglow/db";
 import { PageHeader, Table, Tabs, Td } from "@/components/admin/layout";
 import { Pill, inputCls } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
+import { Pagination } from "@/components/Pagination";
 
 export default async function ProsPage(props: PageProps<"/admin/pros">) {
   await requireAdmin("pros");
@@ -120,19 +121,7 @@ export default async function ProsPage(props: PageProps<"/admin/pros">) {
           </tr>
         ))}
       </Table>
-      <p className="mt-3 flex items-center gap-3 text-sm text-ink-soft">
-        page {page}/{pages}
-        {page > 1 && (
-          <Link className="underline" href={`?page=${page - 1}`}>
-            Previous
-          </Link>
-        )}
-        {page < pages && (
-          <Link className="underline" href={`?page=${page + 1}`}>
-            Next
-          </Link>
-        )}
-      </p>
+      <Pagination page={page} pages={pages} total={total} params={{ q, status, filter }} />
     </>
   );
 }

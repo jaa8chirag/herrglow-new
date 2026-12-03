@@ -8,6 +8,7 @@ export const getLiveCities = cache(core.getLiveCities);
 export const getLiveAreas = cache(core.getLiveAreas);
 export const getServicePage = cache(core.getServicePage);
 export const getCategoryPage = cache(core.getCategoryPage);
+export const getCategoryCity = cache(core.getCategoryCity);
 export const getCityHub = cache(core.getCityHub);
 export const getServiceCity = cache(core.getServiceCity);
 export const getAreaPage = cache(core.getAreaPage);

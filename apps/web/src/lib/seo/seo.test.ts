@@ -127,6 +127,10 @@ test("legacy /makeup-artist-in-{area}: area without a page on the new site → 4
   gone("/makeup-artist-in-some-textonly-area"));
 test("legacy /bridal-makeup-in-{area} → 410", () => gone("/bridal-makeup-in-gaur-city-1"));
 test("legacy /salon-at-home-in-{area} → 410", () => gone("/salon-at-home-in-gaur-city-1"));
+test("doubled /salon-at-home-at-home-{city} → 301 /salon-at-home-{city}", () => {
+  eq("/salon-at-home-at-home-noida", { kind: "redirect", to: "/salon-at-home-noida", code: 301 });
+  eq("/salon-at-home-at-home-delhi", { kind: "redirect", to: "/salon-at-home-delhi", code: 301 });
+});
 test("legacy /{service}-in-{area} (service_local): 410, unless the same URL exists as a new service×city page", () => {
   gone("/full-body-waxing-service-in-ashoka-enclave");
   eq("/hd-bridal-makeup-in-noida", { kind: "pass" });

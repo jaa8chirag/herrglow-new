@@ -298,8 +298,8 @@ export function ApplyForm({
         setGeoStatus("error");
         setGeoError(
           e.code === 1
-            ? "Location permission was denied. You can still type your area manually below."
-            : "Could not retrieve live GPS pin. Please type your area manually below."
+            ? "Location permission was denied. Live location is mandatory: tap the lock/location icon in your browser's address bar, choose Allow, then press the button again."
+            : "Could not get your live GPS location. Live location is mandatory: please check that GPS is on and try again."
         );
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
@@ -1279,8 +1279,8 @@ export function ApplyForm({
             name="servicesText"
             className={fieldCls}
             placeholder={t(
-              "e.g. HD Bridal, Airbrush, Rica Waxing, Korean Glass Skin",
-              "Jaise: HD Bridal, Airbrush, Rica Waxing, Korean Facial, Hair Spa"
+              "e.g. HD Bridal, Airbrush, Waxing, Korean Glass Skin",
+              "Jaise: HD Bridal, Airbrush, Waxing, Korean Facial, Hair Spa"
             )}
           />
         </label>
@@ -1377,8 +1377,8 @@ export function ApplyForm({
             rows={3}
             className={cn(fieldCls, "py-3")}
             placeholder={t(
-              "Tell us about the brands you work with (e.g., MAC, Kryolan, O3+) or your schedule preferences.",
-              "Jaise aap kaunse products use karti hain (MAC, Kryolan, O3+) ya kis time kaam karna pasand karti hain."
+              "Tell us anything else we should know, such as your schedule preferences or special skills.",
+              "Aur kuch batana ho to likhein, jaise kis time kaam karna pasand karti hain ya koi khaas skill."
             )}
           />
         </label>
@@ -1392,7 +1392,7 @@ export function ApplyForm({
         <Button
           type="submit"
           size="lg"
-          disabled={pending}
+          disabled={pending || !coords}
           onClick={(e) => {
             if (!coords) {
               e.preventDefault();
@@ -1411,8 +1411,21 @@ export function ApplyForm({
         >
           {pending
             ? t("Submitting application…", "Application jama ho rahi hai…")
-            : t("Submit application", "Application Submit Karein")}
+            : !coords
+              ? t(
+                  "Share live location to submit",
+                  "Submit karne ke liye live location share karein"
+                )
+              : t("Submit application", "Application Submit Karein")}
         </Button>
+        {!coords && (
+          <p className="text-xs font-medium text-rose-700" role="note">
+            {t(
+              "Live GPS location is required. The application cannot be submitted without it.",
+              "Live GPS location zaroori hai. Iske bina application submit nahi hoga."
+            )}
+          </p>
+        )}
 
         <p className="text-xs text-ink-soft">
           {t(

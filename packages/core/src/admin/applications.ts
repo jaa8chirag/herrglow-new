@@ -80,6 +80,19 @@ export async function approveApplication(id: string, adminEmail: string): Promis
             latitude: a.latitude,
             longitude: a.longitude,
             travelRadius: a.travelRadius,
+            // everything the artist told us at registration
+            artistType: a.artistType,
+            parlourName: a.parlourName,
+            parlourAddress: a.parlourAddress,
+            portfolioUrl: a.portfolioUrl,
+            idProofKey: a.idProofKey,
+            categories: a.categories,
+            servicesText: a.servicesText,
+            applicationMessage: a.message,
+            applicationId: a.id,
+            ...(a.latitude != null && a.longitude != null
+              ? { locationUpdatedAt: a.createdAt, locationSource: "registration" }
+              : {}),
           },
         },
       },

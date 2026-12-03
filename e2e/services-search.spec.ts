@@ -6,7 +6,7 @@ test.describe("Services Hub Search & Live Filtering (/services)", () => {
   });
 
   test("renders search bar and filters services dynamically on input", async ({ page }) => {
-    const searchInput = page.getByPlaceholder(/Search services \(e\.g\., Rica Wax/i);
+    const searchInput = page.getByPlaceholder(/Search services \(e\.g\., Premium Wax/i);
     await expect(searchInput).toBeVisible();
 
     // Type 'wax' in search
@@ -39,7 +39,7 @@ test.describe("Services Hub Search & Live Filtering (/services)", () => {
     await waxingTab.click();
 
     // Verify subcategory filters appear
-    await expect(page.getByRole("button", { name: /Rica Wax/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Premium Wax/i }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Honey \/ Regular Wax/i }).first()).toBeVisible();
   });
 });

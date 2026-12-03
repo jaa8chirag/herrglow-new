@@ -3,6 +3,8 @@ import { listReviewQueue } from "@herrglow/core";
 import { PageHeader, Table, Tabs, Td } from "@/components/admin/layout";
 import { Pill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
+import { Pagination } from "@/components/Pagination";
+import { pageParam, paginate } from "@/lib/paginate";
 
 export default async function ReviewQueue(props: PageProps<"/admin/review">) {
   await requireAdmin("drafts");
@@ -10,7 +12,9 @@ export default async function ReviewQueue(props: PageProps<"/admin/review">) {
   const kind = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind;
   const all = await listReviewQueue();
   const count = (k: string) => all.filter((i) => i.kind === k).length;
-  const items = kind ? all.filter((i) => i.kind === kind) : all;
+  const filtered = kind ? all.filter((i) => i.kind === kind) : all;
+  const pg = paginate(filtered, pageParam(sp.page));
+  const items = pg.items;
   return (
     <>
       <PageHeader
@@ -35,7 +39,7 @@ export default async function ReviewQueue(props: PageProps<"/admin/review">) {
       />
       <Table
         head={["Item", "Type", "Why it is here", "Words", ""]}
-        empty={items.length ? undefined : "Nothing to review."}
+        empty={filtered.length ? undefined : "Nothing to review."}
       >
         {items.map((i) => (
           <tr key={`${i.kind}:${i.id}`}>
@@ -56,6 +60,7 @@ export default async function ReviewQueue(props: PageProps<"/admin/review">) {
           </tr>
         ))}
       </Table>
+      <Pagination page={pg.page} pages={pg.pages} total={pg.total} params={{ kind }} />
     </>
   );
 }

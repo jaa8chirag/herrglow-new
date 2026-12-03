@@ -3,6 +3,7 @@ import { Badge, Card, Price, cn } from "@herrglow/ui";
 import { JsonLd, breadcrumbLd } from "@/lib/seo/jsonld";
 import { getMediaKeys } from "@/lib/data";
 import { realImage } from "@/lib/media";
+import { parsePriceRange } from "@/lib/price-range";
 import { Photo } from "@/components/Photo";
 
 /* ───────── Breadcrumbs (UI + schema) ───────── */
@@ -104,8 +105,9 @@ export async function ServiceCard({
   const nums = [s.offerPrice ?? s.price, ...(s.variants ?? []).map((v) => v.offerPrice ?? v.price)]
     .map((n) => (n == null ? NaN : Number(n)))
     .filter((n) => Number.isFinite(n) && n > 0);
-  const low = nums.length ? Math.min(...nums) : null;
-  const high = nums.length > 1 ? Math.max(...nums) : null;
+  const labelRange = parsePriceRange(s.priceLabel);
+  const low = labelRange ? labelRange.low : nums.length ? Math.min(...nums) : null;
+  const high = labelRange ? labelRange.high : nums.length > 1 ? Math.max(...nums) : null;
   const hasRange = low != null && high != null && high > low;
   const targetHref = s.category?.slug
     ? `/services/${s.category.slug}/${s.slug}`
