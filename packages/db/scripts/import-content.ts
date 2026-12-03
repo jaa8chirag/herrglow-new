@@ -47,13 +47,19 @@ async function run(tx: Prisma.TransactionClient) {
   stats["services deleted"] = delIds.length;
   stats["services kept inactive (have leads)"] = blocked.length;
 
-  stats["blogs deleted"] = (await tx.blog.deleteMany({ where: { slug: { notIn: [...keep("blog")] } } })).count;
-  stats["packages deleted"] = (await tx.package.deleteMany({
-    where: { slug: { notIn: [...keep("package")] }, leads: { none: {} } },
-  })).count;
-  stats["categories deleted"] = (await tx.category.deleteMany({
-    where: { slug: { notIn: [...keep("category")] }, services: { none: {} } },
-  })).count;
+  stats["blogs deleted"] = (
+    await tx.blog.deleteMany({ where: { slug: { notIn: [...keep("blog")] } } })
+  ).count;
+  stats["packages deleted"] = (
+    await tx.package.deleteMany({
+      where: { slug: { notIn: [...keep("package")] }, leads: { none: {} } },
+    })
+  ).count;
+  stats["categories deleted"] = (
+    await tx.category.deleteMany({
+      where: { slug: { notIn: [...keep("category")] }, services: { none: {} } },
+    })
+  ).count;
   await tx.testimonial.deleteMany({});
   await tx.galleryItem.deleteMany({});
 
@@ -61,13 +67,21 @@ async function run(tx: Prisma.TransactionClient) {
   const catMap = new Map<string, string>();
   for (const r of d.category!) {
     const row = clean(r, ["id", "relatedCategoryIds"]);
-    const s = await tx.category.upsert({ where: { slug: r.slug }, update: row, create: { ...row, id: r.id } });
+    const s = await tx.category.upsert({
+      where: { slug: r.slug },
+      update: row,
+      create: { ...row, id: r.id },
+    });
     catMap.set(r.id, s.id);
   }
   for (const r of d.category!) {
     await tx.category.update({
       where: { id: catMap.get(r.id)! },
-      data: { relatedCategoryIds: (r.relatedCategoryIds as string[]).map((i) => catMap.get(i)).filter(Boolean) as string[] },
+      data: {
+        relatedCategoryIds: (r.relatedCategoryIds as string[])
+          .map((i) => catMap.get(i))
+          .filter(Boolean) as string[],
+      },
     });
   }
 
@@ -88,11 +102,26 @@ async function run(tx: Prisma.TransactionClient) {
   await tx.service.updateMany({ where: { slug: { in: [...svcKeep] } }, data: { legacyId: null } });
   for (const r of d.service!) {
     const row = {
-      ...clean(r, ["id", "categoryId", "subCategoryId", "mergedIntoId", "relatedServiceIds", "upsellServiceIds", "createdAt", "updatedAt", "leadCount", "viewCount"]),
+      ...clean(r, [
+        "id",
+        "categoryId",
+        "subCategoryId",
+        "mergedIntoId",
+        "relatedServiceIds",
+        "upsellServiceIds",
+        "createdAt",
+        "updatedAt",
+        "leadCount",
+        "viewCount",
+      ]),
       categoryId: catMap.get(r.categoryId)!,
       subCategoryId: r.subCategoryId ? (subMap.get(r.subCategoryId) ?? null) : null,
     };
-    const s = await tx.service.upsert({ where: { slug: r.slug }, update: row, create: { ...row, id: r.id } });
+    const s = await tx.service.upsert({
+      where: { slug: r.slug },
+      update: row,
+      create: { ...row, id: r.id },
+    });
     svcMap.set(r.id, s.id);
   }
   const mapIds = (a: string[]) => a.map((i) => svcMap.get(i)).filter(Boolean) as string[];
@@ -111,62 +140,92 @@ async function run(tx: Prisma.TransactionClient) {
   const sIds = [...svcMap.values()];
   await tx.serviceVariant.deleteMany({ where: { serviceId: { in: sIds } } });
   await tx.serviceVariant.createMany({
-    data: d.serviceVariant!.filter((r) => svcMap.has(r.serviceId)).map((r) => ({
-      ...clean(r, ["id"]),
-      serviceId: svcMap.get(r.serviceId)!,
-      linkedServiceId: r.linkedServiceId ? (svcMap.get(r.linkedServiceId) ?? null) : null,
-    })) as never,
+    data: d
+      .serviceVariant!.filter((r) => svcMap.has(r.serviceId))
+      .map((r) => ({
+        ...clean(r, ["id"]),
+        serviceId: svcMap.get(r.serviceId)!,
+        linkedServiceId: r.linkedServiceId ? (svcMap.get(r.linkedServiceId) ?? null) : null,
+      })) as never,
   });
   await tx.serviceAddon.deleteMany({ where: { serviceId: { in: sIds } } });
   await tx.serviceAddon.createMany({
-    data: d.serviceAddon!.filter((r) => svcMap.has(r.serviceId)).map((r) => ({ ...clean(r, ["id"]), serviceId: svcMap.get(r.serviceId)! })) as never,
+    data: d
+      .serviceAddon!.filter((r) => svcMap.has(r.serviceId))
+      .map((r) => ({ ...clean(r, ["id"]), serviceId: svcMap.get(r.serviceId)! })) as never,
   });
 
   const pkgMap = new Map<string, string>();
   for (const r of d.package!) {
     const row = clean(r, ["id"]);
-    const s = await tx.package.upsert({ where: { slug: r.slug }, update: row, create: { ...row, id: r.id } });
+    const s = await tx.package.upsert({
+      where: { slug: r.slug },
+      update: row,
+      create: { ...row, id: r.id },
+    });
     pkgMap.set(r.id, s.id);
   }
   await tx.packageService.deleteMany({});
   await tx.packageService.createMany({
-    data: d.packageService!.filter((r) => pkgMap.has(r.packageId) && svcMap.has(r.serviceId)).map((r) => ({
-      packageId: pkgMap.get(r.packageId)!,
-      serviceId: svcMap.get(r.serviceId)!,
-    })),
+    data: d
+      .packageService!.filter((r) => pkgMap.has(r.packageId) && svcMap.has(r.serviceId))
+      .map((r) => ({
+        packageId: pkgMap.get(r.packageId)!,
+        serviceId: svcMap.get(r.serviceId)!,
+      })),
   });
 
   const cityMap = new Map<string, string>();
   for (const r of d.city!) {
     const row = clean(r, ["id"]);
-    const s = await tx.city.upsert({ where: { slug: r.slug }, update: row, create: { ...row, id: r.id } });
+    const s = await tx.city.upsert({
+      where: { slug: r.slug },
+      update: row,
+      create: { ...row, id: r.id },
+    });
     cityMap.set(r.id, s.id);
   }
   for (const r of d.categoryCity!) {
-    const row = { ...clean(r, ["id", "categoryId", "cityId", "createdAt", "updatedAt"]), categoryId: catMap.get(r.categoryId)!, cityId: cityMap.get(r.cityId)! };
-    await tx.categoryCity.upsert({ where: { slug: r.slug }, update: row, create: { ...row, id: r.id } });
+    const row = {
+      ...clean(r, ["id", "categoryId", "cityId", "createdAt", "updatedAt"]),
+      categoryId: catMap.get(r.categoryId)!,
+      cityId: cityMap.get(r.cityId)!,
+    };
+    await tx.categoryCity.upsert({
+      where: { slug: r.slug },
+      update: row,
+      create: { ...row, id: r.id },
+    });
   }
   await tx.serviceCity.deleteMany({ where: { serviceId: { in: sIds } } });
   await tx.serviceCity.createMany({
-    data: d.serviceCity!.filter((r) => svcMap.has(r.serviceId) && cityMap.has(r.cityId)).map((r) => ({
-      ...clean(r),
-      serviceId: svcMap.get(r.serviceId)!,
-      cityId: cityMap.get(r.cityId)!,
-    })) as never,
+    data: d
+      .serviceCity!.filter((r) => svcMap.has(r.serviceId) && cityMap.has(r.cityId))
+      .map((r) => ({
+        ...clean(r),
+        serviceId: svcMap.get(r.serviceId)!,
+        cityId: cityMap.get(r.cityId)!,
+      })) as never,
   });
 
   const areaMap = new Map<string, string>();
   for (const r of d.area!) {
     const row = clean(r, ["id", "leadCount"]);
-    const s = await tx.area.upsert({ where: { slug: r.slug }, update: row, create: { ...row, id: r.id } });
+    const s = await tx.area.upsert({
+      where: { slug: r.slug },
+      update: row,
+      create: { ...row, id: r.id },
+    });
     areaMap.set(r.id, s.id);
   }
   await tx.areaNearby.deleteMany({});
   await tx.areaNearby.createMany({
-    data: d.areaNearby!.filter((r) => areaMap.has(r.areaId) && areaMap.has(r.nearbyId)).map((r) => ({
-      areaId: areaMap.get(r.areaId)!,
-      nearbyId: areaMap.get(r.nearbyId)!,
-    })),
+    data: d
+      .areaNearby!.filter((r) => areaMap.has(r.areaId) && areaMap.has(r.nearbyId))
+      .map((r) => ({
+        areaId: areaMap.get(r.areaId)!,
+        nearbyId: areaMap.get(r.nearbyId)!,
+      })),
   });
 
   for (const r of d.blog!) {
@@ -176,7 +235,11 @@ async function run(tx: Prisma.TransactionClient) {
   await tx.testimonial.createMany({ data: d.testimonial!.map((r) => clean(r, ["id"])) as never });
   await tx.galleryItem.createMany({ data: d.galleryItem!.map((r) => clean(r, ["id"])) as never });
   for (const r of d.redirect!) {
-    await tx.redirect.upsert({ where: { fromPath: r.fromPath }, update: clean(r), create: clean(r) as never });
+    await tx.redirect.upsert({
+      where: { fromPath: r.fromPath },
+      update: clean(r),
+      create: clean(r) as never,
+    });
   }
 
   log("summary:", {
@@ -196,7 +259,8 @@ try {
   await syncPages();
   log("done");
 } catch (e) {
-  if (e instanceof Error && e.message === "DRY_RUN_ROLLBACK") log("DRY RUN OK — nothing changed. Re-run with --apply.");
+  if (e instanceof Error && e.message === "DRY_RUN_ROLLBACK")
+    log("DRY RUN OK — nothing changed. Re-run with --apply.");
   else throw e;
 }
 await prisma.$disconnect();
