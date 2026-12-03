@@ -32,13 +32,7 @@ import {
 import { DeleteButton } from "@/components/admin/DeleteButton";
 import { TimePicker } from "@/components/TimePicker";
 import { BillEditor } from "@/components/admin/BillEditor";
-import {
-  confirmBookingAction,
-  removeLead,
-  saveLead,
-  saveLeadBill,
-  saveLeadDetails,
-} from "../actions";
+import { removeLead, saveLead, saveLeadBill, saveLeadDetails } from "../actions";
 
 const tone = (s: string) =>
   s === "NEW"
@@ -485,10 +479,12 @@ export async function LeadDetailScreen({
                   Contact the customer, confirm the details with them, then confirm. The lead moves
                   to Bookings, where the services, bill and beautician are set.
                 </p>
-                <form action={confirmBookingAction}>
-                  <input type="hidden" name="id" value={lead.id} />
-                  <SubmitButton>Confirm Booking</SubmitButton>
-                </form>
+                <Link
+                  href={`/admin/leads/${lead.id}/confirm`}
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-bold text-white shadow-soft hover:bg-emerald-700 sm:w-auto"
+                >
+                  Confirm Booking →
+                </Link>
               </AccentPanel>
             </div>
           )}

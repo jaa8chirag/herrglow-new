@@ -505,7 +505,7 @@ async function List({
                       </Link>
                       {isLeads && l.status !== "LOST" && (
                         <Link
-                          href={`/admin/leads/${l.id}#confirm`}
+                          href={`/admin/leads/${l.id}/confirm`}
                           className="inline-flex items-center gap-1 rounded-lg bg-plum-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-plum-950 transition"
                         >
                           <Zap className="size-3 text-gold-400 fill-gold-400" />

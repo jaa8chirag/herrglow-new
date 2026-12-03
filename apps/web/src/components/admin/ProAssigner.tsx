@@ -37,6 +37,8 @@ export interface ProAssignerProps {
   serviceTitle: string;
   matches: MatchedBeautician[];
   currentAssignedId: string | null;
+  /** called after a beautician was assigned (used by the confirm-booking page to move on) */
+  onAssigned?: (proId: string) => void;
 }
 
 export function ProAssigner({
@@ -46,6 +48,7 @@ export function ProAssigner({
   serviceTitle,
   matches,
   currentAssignedId,
+  onAssigned,
 }: ProAssignerProps) {
   const [assignedId, setAssignedId] = useState<string | null>(currentAssignedId);
   const [selectedPro, setSelectedPro] = useState<MatchedBeautician | null>(null);
@@ -79,6 +82,7 @@ export function ProAssigner({
       try {
         await assignNearestPro(leadId, proId);
         setAssignedId(proId);
+        onAssigned?.(proId);
         if (selectedPro && selectedPro.id === proId) {
           setSelectedPro((prev) => (prev ? { ...prev, isAssigned: true } : null));
         }
